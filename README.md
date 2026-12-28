@@ -2,6 +2,14 @@
 
 一个交互式 3D 制表学习网站，以 ETA 2824-2 瑞士自动机械机芯为核心，围绕一枚 MÉRIDIEN 自动腕表，拆解机芯结构、追踪动力传递，并通过课程模式学习机械表的运行原理。
 
+> **全部由 GPT-6.3 Astra 生成。**
+
+## ▶ 在线试玩
+
+👉 **[直接打开，在浏览器里玩：https://ctcrst.github.io/GPT_Watch/watch.html](https://ctcrst.github.io/GPT_Watch/watch.html)**
+
+无需下载、无需安装，点开即用（由 GitHub Pages 托管）。
+
 ![时计实验室主界面：自由观察模式下的 MÉRIDIEN 自动腕表与 ETA 2824-2 机芯面板](screenshots/horology-lab.png)
 
 ## 特性
@@ -15,7 +23,7 @@
 
 当前示例机芯参数：ETA 2824-2 · 4 Hz 摆频 · 25 宝石轴承 · 典型动力储备 42 小时。
 
-## 运行
+## 本地运行
 
 `watch.html` 是自包含的单文件（内嵌 Three.js，无需构建或安装依赖）：
 
@@ -37,10 +45,11 @@ python3 -m http.server 8000
 .
 ├── watch.html                 # 完整应用（单文件）
 ├── README.md
+├── LICENSE                    # MIT
 └── screenshots/
     └── horology-lab.png       # 主界面截图
 ```
 
 ## 许可
 
-待定（TBD）。如需明确许可，请在仓库中补充 `LICENSE` 文件。
+本项目采用 [MIT License](LICENSE) 发布：可自由用于任何场景（包括商业用途），包括复制、修改、分发与再授权，唯一要求是保留原作者署名与许可声明。
