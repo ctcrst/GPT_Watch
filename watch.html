@@ -8253,11 +8253,12 @@ Session.prototype.runAction=function(cmd,key,trigger){
     const b=document.documentElement;
     const fsEl=document.fullscreenElement||document.webkitFullscreenElement;
     if(fsEl){ (document.exitFullscreen||document.webkitExitFullscreen).call(document); break; }
-    if(document.documentElement.classList.contains('immersive')){ document.documentElement.classList.remove('immersive'); $('fullscreen').innerHTML=ico('expand'); break; }
+    if(document.documentElement.classList.contains('immersive')){ document.documentElement.classList.remove('immersive'); $('fullscreen').innerHTML=ico('expand'); requestAnimationFrame(()=>{this.s.resize();this.layout()}); break; }
     if(b.requestFullscreen){ const p=b.requestFullscreen(); if(p&&p.catch)p.catch(()=>this.notify('当前窗口未允许全屏')); break; }
     if(b.webkitRequestFullscreen){ b.webkitRequestFullscreen(); break; }
     /* iOS Safari 及所有 iOS 浏览器(WebKit 内核)不支持网页 Fullscreen API:用沉浸模式兜底 */
     document.documentElement.classList.add('immersive'); $('fullscreen').innerHTML=ico('shrink');
+    requestAnimationFrame(()=>{this.s.resize();this.layout()});
     this.notify('已进入沉浸模式；iPhone 网页不支持系统全屏，可用「添加到主屏幕」打开',3600);
     break;
   }
