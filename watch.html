@@ -16,6 +16,7 @@
 }
 *{box-sizing:border-box}
 html,body{width:100%;height:100%;overflow:hidden;margin:0}
+html.immersive{--foot:0px} html.immersive #transport{display:none!important}
 body{font:14px/1.6 var(--sans);color:var(--paper);background:var(--bg);-webkit-font-smoothing:antialiased;letter-spacing:.02em;user-select:none;-webkit-user-select:none}
 [hidden]{display:none!important}
 button,input{font:inherit;color:inherit;letter-spacing:inherit;touch-action:manipulation}
@@ -8249,11 +8250,16 @@ Session.prototype.runAction=function(cmd,key,trigger){
    if(this.guide)this.openStep(this.page);else this.refresh();
    this.notify('从 10:08:37 重新走时');break;
   case 'fullscreen':{
-   const b=document.documentElement;
-   const p=document.fullscreenElement?document.exitFullscreen():b.requestFullscreen?.();
-   if(!p)this.notify('当前浏览器无法进入全屏');
-   else p.catch(()=>this.notify('当前窗口未允许全屏'));
-   break
+    const b=document.documentElement;
+    const fsEl=document.fullscreenElement||document.webkitFullscreenElement;
+    if(fsEl){ (document.exitFullscreen||document.webkitExitFullscreen).call(document); break; }
+    if(document.documentElement.classList.contains('immersive')){ document.documentElement.classList.remove('immersive'); $('fullscreen').innerHTML=ico('expand'); break; }
+    if(b.requestFullscreen){ const p=b.requestFullscreen(); if(p&&p.catch)p.catch(()=>this.notify('当前窗口未允许全屏')); break; }
+    if(b.webkitRequestFullscreen){ b.webkitRequestFullscreen(); break; }
+    /* iOS Safari 及所有 iOS 浏览器(WebKit 内核)不支持网页 Fullscreen API:用沉浸模式兜底 */
+    document.documentElement.classList.add('immersive'); $('fullscreen').innerHTML=ico('shrink');
+    this.notify('已进入沉浸模式；iPhone 网页不支持系统全屏，可用「添加到主屏幕」打开',3600);
+    break;
   }
   case 'chapter':this.selectChapter(key);break;
   case 'tree':this.showTree();break;
@@ -8402,7 +8408,7 @@ Session.prototype.connect=function(){
  });
  window.addEventListener('resize',()=>{this.s.resize();this.closePopup();this.layout();this.tagLayer.prepare()});
  document.addEventListener('visibilitychange',()=>{this.stamp=0;this.dirty=true});
- document.addEventListener('fullscreenchange',()=>{$('fullscreen').innerHTML=ico(document.fullscreenElement?'shrink':'expand')});
+ document.addEventListener('fullscreenchange',()=>{$('fullscreen').innerHTML=ico((document.fullscreenElement||document.webkitFullscreenElement||document.documentElement.classList.contains('immersive'))?'shrink':'expand')}); document.addEventListener('webkitfullscreenchange',()=>{$('fullscreen').innerHTML=ico(document.webkitFullscreenElement?'shrink':'expand')});
  $('modal').addEventListener('click',e=>{
   if(e.target===$('modal')){
    let r=$('modal').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('modal').close()
