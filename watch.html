@@ -273,6 +273,26 @@ input[type=range]::-moz-range-thumb{border:0;width:12px;height:12px;border-radiu
 #hotControl,#toast{background:#191a19ec;border:1px solid var(--line);backdrop-filter:blur(14px);padding:5px 12px;gap:12px;white-space:nowrap;bottom:calc(var(--space) + 54px);border-radius:10px;color:#dddcd4;font-size:12px}
 #hotControl .phasebar{margin:0}#hotControl output{font-weight:500;color:var(--gold)}
 #hotControl input{width:136px}
+#hotControl:has(.crown-bench){padding:6px 9px;max-width:calc(100% - 16px);border-radius:14px}
+.crown-bench{width:min(408px,calc(100vw - 38px));display:grid;gap:4px;font-variant-numeric:tabular-nums}
+.crown-bench>div,.wind-actions{display:flex;align-items:center;gap:4px}
+.crown-bench .mini,.wind-actions .mini{flex:1;border-radius:6px;padding:6px 8px;min-height:30px}
+.crown-bench .mini.on{background:#e4b7701f;color:var(--warm)}
+.crown-bench .notches .on{color:#20201c;background:var(--gold);font-weight:600}
+.crown-bench .notches output{padding:0 5px 0 9px;font:12px var(--mono)}
+.crown-bench .actuate .mini{border:1px solid var(--line);color:var(--paper);background:#ffffff05}
+.crown-bench .actuate .mini:hover{background:#ffffff10;border-color:#d2b17d80}
+.crown-bench .actuate .mini:disabled{opacity:.42;cursor:default}
+.crown-bench .actuate span{flex:auto;text-align:center;color:var(--smoke)}
+.crown-bench .angles{border-top:1px solid var(--line);padding-top:3px}
+.crown-bench .angles .mini{min-height:26px;padding-block:3px}
+@media(max-width:480px){
+ .crown-bench>div,.wind-actions{gap:2px}
+ .crown-bench .mini,.wind-actions .mini{padding-inline:4px}
+ .crown-bench .notches output{padding:0 0 0 4px;font-size:11px}
+ .wind-actions .mini svg{display:none}
+}
+@media(max-width:359px){.crown-bench .mini,.wind-actions .mini{font-size:11px;padding-inline:2px}}
 #toast{bottom:auto;top:60px;z-index:9;font-size:13px;padding:9px 18px;max-width:95%;white-space:normal;pointer-events:none}
 #popover{position:fixed;z-index:30;max-width:94%;min-width:155px;max-height:77vh;overflow:auto;padding:8px;border-radius:13px;background:#222321fa;animation:arrive .16s ease-out}
 #popover .pop-line{color:#d1d0c8;width:100%;display:flex;justify-content:space-between;padding:9px 12px;font-size:13px;border-radius:6px}
@@ -881,6 +901,15 @@ button.studyGrid:hover{background:var(--fill)}
 @media(max-width:373px) and (max-height:590px){
  #chapters{right:74px}
 }
+/* In a short single-row footer keep the crown menu reachable. It also
+   contains the wear and shake controls hidden on the narrowest screens. */
+@media(max-height:590px) and (max-width:540px){
+ #transport{gap:6px;padding-inline:9px}
+ #wear span,#energy .charge span{display:none}
+ #energy{min-width:54px}
+}
+@media(max-height:590px) and (max-width:429px){#wear{display:none}}
+@media(max-height:590px) and (max-width:374px){#transport [data-do=shake]{display:none}}
 .earLesson{margin:13px 0;padding:9px 12px 10px;border-radius:8px;background:#e3bd840a;border:1px solid #e3bd842e;color:var(--warm)}
 .earLessonTop{display:flex;align-items:center;gap:7px;font-size:12.5px;line-height:1.5}
 .earLesson p{margin-top:5px;font-size:12px;color:#c5c2ba;line-height:1.65}
@@ -4893,11 +4922,15 @@ const words=s=>s?s.trim().split(/\s+/):[];
 const ORIGIN=[0,0], shaft={
  barrel:[-5.71,2.86], intermediate:[-5.95,-4.08], third:[-2.46,-2.73], fourth:ORIGIN,
  escape:[2.045,-2.985], lever:[4.25,-1.306], balance:[6.47,.384],
- cannon:ORIGIN, minuteWheel:[.775,3.49], hourWheel:ORIGIN,
- dateRelay:[.289,-4.129517], calendar:[3.805,-5.22], dateRing:ORIGIN,
+ cannonDrive:ORIGIN, cannon:ORIGIN, minuteWheel:[.775,3.49], hourWheel:ORIGIN,
+ calendar:[3.805,-5.22], dateRing:ORIGIN,
  ratchet:[-5.71,2.86], rotor:ORIGIN,
- driver:[-4.697,-1.08], reduction:[-3.59,-4.067], autoA:[-.74,-4.49],autoB:[3.264,-3.17]
+ driver:[-4.697,-1.08], reduction:[-3.59,-4.067], autoA:[-.74,-4.49]
 };
+// Constrain the second mesh of each shared wheel to the first one's module.
+const belowCentre=(x,d)=>[x,-sqrt(d*d-x*x)];
+shaft.autoB=belowCentre(3.264,hypot(...shaft.autoA));
+shaft.dateRelay=belowCentre(.289,hypot(...shaft.minuteWheel)*(64+24)/(64+12));
 const Pitch={
  // Each row defines two contacting wheels, not separate animation instructions.
  // A deliberate common module for the two reversing wheels keeps the rotor concentric.
@@ -4916,7 +4949,7 @@ const train=[
  Pitch.pair('relay','intermediate','third',77,13,1.177),
  Pitch.pair('seconds','third','fourth',90,9,1.423),
  Pitch.pair('release','fourth','escape',108,9,2.883),
- Pitch.pair('minutes','third','cannon',13,78,.748),
+ Pitch.pair('minutes','third','cannonDrive',13,78,.748),
  Pitch.pair('reduce1','cannon','minuteWheel',16,36,.536),
  Pitch.pair('reduce2','minuteWheel','hourWheel',12,64,.354),
  Pitch.pair('day1','hourWheel','dateRelay',64,24,.354),
@@ -4937,7 +4970,10 @@ const pair=Object.fromEntries([...train,...windTrain].map(q=>[q.id,q]));
 // Follow torque back from one revolution of the fourth arbor per minute.
 const period={fourth:60};
 for(let i=2;i>=0;--i){const {a,b,teeth,leaves}=train[i];period[a]=-period[b]*teeth/leaves}
-for(const {a,b,teeth,leaves} of train.slice(3))period[b]=-period[a]*leaves/teeth;
+for(const {a,b,teeth,leaves} of train.slice(3)){
+ period[b]=-period[a]*leaves/teeth;
+ if(b==='cannonDrive')period.cannon=period[b] // coupled by friction until the hands are set
+}
 // CT 2824-2, parts 2–4 and 19–20. The crown wheel has 26 long teeth
 // at every other pitch of the 63-tooth ratchet, not 52 input teeth.
 const keyless=(()=>{
@@ -4949,12 +4985,44 @@ const keyless=(()=>{
  // lead put the driving side (not the back of a tooth) against the long tooth.
  const reach=sqrt(mesh.to.r**2-x*x),beta=atan2(reach,-x),ratio=n/longTeeth,r=reach*ratio;
  const phase=-Math.PI/2+(ang((beta-mesh.to.phase)*longTeeth)-Math.PI)/n-.062;
- return {mesh,longTeeth,ratio,pitches:ratio*mesh.leaves,speed:1.24,
+ return {mesh,longTeeth,ratio,pitches:ratio*mesh.leaves,speed:1.24,clutchTeeth:8,ramp:.17,
   pinion:{n,r,m:2*r/n,phase,pressure:18*RAD},z:mesh.z-r,y:shaft.crownWheel[1]+reach,
   bearing:direction(shaft.ratchet,shaft.crownWheel),guide:polar(1,70*RAD),travel:.212,
   axis:words('crown stem slidingPinion windingPinion')}
 })();
 const manualPair=keyless.mesh;
+// Dial side: the setting wheel travels on a guided carrier. Its upper teeth
+// stay under the clutch as its lower teeth leave the corrector for the minute
+// wheel. Positions, modules and travel are illustrative, not factory data.
+const Selector=(()=>{
+ const {m,to}=pair.reduce1,n=10,k=8,r=m*n/2,R=7.965,travel=.5,first=.405;
+ const [mx,my]=shaft.minuteWheel,y=my+sqrt((to.r+r)**2-mx*mx),seat=y+travel;
+ shaft.settingWheel=[0,y];shaft.dateSeat=[0,seat];
+ const cy=(R*R+seat*seat-(2*r)**2)/(2*seat);
+ shaft.dateCorrector=[-sqrt(R*R-cy*cy),cy];
+ const time=Pitch.pair('set','minuteWheel','settingWheel',to.n,n,.536,{offset:to.phase});
+ const date=Pitch.pair('correct','dateSeat','dateCorrector',n,n,.536,{offset:time.to.phase});
+ time.to.addendum=date.to.addendum=.59;
+ const cut={m,pressure:19*RAD,width:.445};
+ const rim={...cut,n,r,phase:Math.PI/2},pinion={...cut,n:k,r:m*k/2,phase:Math.PI/2+Math.PI/k};
+ const front=y+r-.05+travel+first,top=keyless.z-pinion.r+.05;
+ const lift=t=>first*min(t,1)+travel*max(0,t-1);
+ const nearest=(a,b,count)=>a+ang((b-a)*count)/count;
+ const C=shaft.dateCorrector,M=shaft.minuteWheel,b0=direction(shaft.dateSeat,C),b1=direction(M,shaft.settingWheel);
+ function phase(t,corrector,minute,gap){
+  // Account for the rotating lines of centres. Index to the next free gap
+  // only in the short neutral interval in which neither mesh is engaged.
+  const at=[0,seat-travel*t];
+  const A=2*(direction(at,C)-b0)-corrector;
+  const B=((n+to.n)*(direction(M,at)-b1)-minute*to.n)/n;
+  // Pick one tooth for the entire changeover, even when the nearest gap
+  // would switch sides half way through the motion.
+  if(gap===undefined)return nearest(A,B,n)-B;
+  return mix(A,B+gap,smooth(.49,.60,t))
+ }
+ return {time,date,rim,pinion,front,top,travel,first,lift,phase,nearest,ratio:k/n,seconds:3600*k/pair.reduce1.teeth,
+  names:['上弦','快调日期','拨针停秒'],pull:.42,speed:2.6}
+})();
 const WIND_RATIO=windTrain.slice(3).reduce((k,v)=>k*v.teeth/v.leaves,38/28);
 const CAPACITY=42*3600, BARREL_PERIOD=abs(period.barrel);
 // Five-ball rotor bearing. The radii are schematic. At zero contact
@@ -4964,15 +5032,18 @@ const rolling=(()=>{
  const pitch=1.342,r=.16,outer=pitch+r;
  return {pitch,r,outer,inner:pitch-r,z:4.431,count:5,cage:outer/(2*pitch),spin:outer/(2*r)}
 })();
+const selectorParts='keySeat stem crown slidingPinion windingPinion setting yoke jumper stopLever correctorLever settingWheel dateCorrector';
 const partsInMechanism={
  supply:'barrel arbor mainspring barrelLid ratchet',
  going:'intermediate third fourth escape',
  pulse:'escape lever pallets balance roller jewel hair collet stud',
  oscillator:'balance roller jewel hair collet stud',
  winding:'rotor bearing pivotScrew autoA autoB outA outB reduction driver ratchet',
- manual:'crown stem slidingPinion windingPinion crownWheel ratchet arbor',
+ manual:'crown stem slidingPinion windingPinion crownWheel ratchet arbor click clickSpring clickPost',
+ selector:selectorParts,
+ settingTrain:selectorParts+' minuteWheel cannonDrive cannon hourWheel third',
  hands:'secondHand minuteHand hourHand',
- dialSide:'datePlate cannon minuteWheel hourWheel dateRelay calendar dateRing',
+ dialSide:'datePlate cannonDrive cannon minuteWheel hourWheel dateRelay calendar dateRing settingWheel dateCorrector',
  frame:'plate trainBridge palletBridge barrelBridge balanceBridge regulator autoLower autoUpper',
  casework:'upperStrap lowerStrap buckle middle lugs gasket bezel crystal crown stem back backGlass clamp'
 };
@@ -5097,10 +5168,10 @@ const CalendarDrive=(()=>{
  const P=polar(outer,edge[0]),Q=polar(radii[1],edge[1]);
  const normal=direction(P,Q)+Math.PI/2;
  // Unit normal points out of the tooth, towards the elastic finger.
- const h=P[0]*cos(normal)+P[1]*sin(normal)+pin;
- function touching(phase){
-  const x=offset+arm*cos(phase),y=arm*sin(phase);
-  return ang(atan2(y,x)-normal-Math.acos(h/hypot(x,y)))
+ const h=P[0]*cos(normal)+P[1]*sin(normal);
+ function touching(phase,d=offset,length=arm,radius=pin){
+  const x=d+length*cos(phase),y=length*sin(phase);
+  return ang(atan2(y,x)-normal-Math.acos((h+radius)/hypot(x,y)))
  }
  const initial=touching(engage);
  function read(time){
@@ -5122,7 +5193,16 @@ const CalendarDrive=(()=>{
   for(let k=0;k<4;k++)profile.push(polar(radii[k],b+edge[k]));
   for(let k=1;k<=4;k++)profile.push(polar(outer,b+mix(edge[3],spacing+edge[0],k/5)))
  }
- return {spacing,arm,pin,profile,axis,initial,engage,rest,read}
+ const quick={axis:direction(ORIGIN,shaft.dateCorrector),radius:hypot(...shaft.dateCorrector),arm:.77,pin:.112};
+ const index=round((quick.axis-axis-initial)/spacing),lead=quick.axis-axis-initial-index*spacing;
+ function correction(turn){
+  const days=floor(turn/TAU),phi=turn-days*TAU-Math.PI;
+  if(phi<=-1.2)return days;
+  if(phi>=1)return days+1;
+  const f=clamp((touching(phi,quick.radius,quick.arm,quick.pin+.003)+lead)/spacing);
+  return days+mix(f,1,smooth(.567,.664,f))
+ }
+ return {spacing,arm,pin,profile,axis,initial,engage,rest,read,quick,correction}
 })();
 const modesOfFailure={
  none:['正常走时','所有传动环节接通。'],
@@ -5132,13 +5212,15 @@ const modesOfFailure={
  disconnect:['轮系断开','模拟中间轮与三轮脱开。条盒失去下游的限制而快速放能，秒轮和指针停止，摆轮逐渐停下。'],
  auto:['换向失效','模拟两只换向轮均无法接合。自动陀仍然摆动，减速轮和发条轴不再跟转。已有储能还能维持走时。']
 };
+const indicatedParts=words('cannon minuteWheel hourWheel dateRelay calendar minuteHand hourHand');
 class Movement{
  constructor(){this.reset()}
  reset(){
   this.play=true;this.speed=1;this.beat=0;this.elapsed=0;this.reserve=.68*CAPACITY;
   this.amplitude=267*RAD;this.fault='none';this.idle=0;this.stopped=null;
   this.rot=0;this.omega=0;this.wound=0;this.harvest=0;this.rate=0;this.manual=0;this.linked=true;this.lastTurn=0;this.autoAngle=0;this.slip=0;this.wear=false;this.level=1;
-  this.slipping=false;this.hand=0;this.shakeT=0;this.drift=0;this.dragging=false;
+  this.slipping=false;this.hand=0;this.spindle=0;this.shakeT=0;this.drift=0;this.dragging=false;
+  this.position=this.notch=this.timeShift=this.corrector=this.wheel=0;this.stemOut=false;
   this.offset=0;this.work=0;this.wrist=0;this.after=0;this.direction=0;
   this.evaluate()
  }
@@ -5155,18 +5237,27 @@ class Movement{
   this._linked=value
  }
  get frequency(){return (this.fault==='oscillator'?3.84:4)*(1+this.rate/86400)}
- get available(){return this.reserve>0&&this.fault!=='jam'&&this.fault!=='disconnect'}
+ get shifting(){return this.position!==this.notch}
+ get hacked(){return this.position===2}
+ get available(){return !this.hacked&&this.reserve>0&&this.fault!=='jam'&&this.fault!=='disconnect'}
  get active(){return this.available&&this.play}
  get energy(){return this.reserve/CAPACITY}
  get pulse(){return this.stopped||Swiss.sample(this.beat,this.amplitude)}
+ get freePlay(){
+  const d=ang((this.hand-this.spindle)*keyless.clutchTeeth);
+  return abs(d)<1e-7?0:wrap(d,TAU)/keyless.clutchTeeth
+ }
  get pickup(){
   // Derive clearance from both shafts so a reserve edit also rephases the
   // mesh. Round-off at a seated tooth must not cost a whole extra pitch.
   const phase=ang(this.wound*manualPair.teeth-this.hand*keyless.pitches);
   return abs(phase)<1e-7?0:wrap(phase,TAU)
  }
- get status(){return !this.play?'已暂停':!this.reserve?'动力耗尽':!this.available?'已停振':this.fault==='oscillator'?'摆频异常':'运行中'}
+ get status(){return !this.play?'已暂停':this.shifting?'表冠换挡':this.hacked?'拨针停秒':!this.reserve?'动力耗尽':!this.available?'已停振':this.fault==='oscillator'?'摆频异常':'运行中'}
  get windStatus(){
+  if(this.shifting)return '表冠换挡';
+  if(this.position)return Selector.names[this.position];
+  if(this.manual<0)return '反转空行';
   if(this.dragging&&this.linked&&this.fault!=='auto'&&this.direction)return this.slipping?'满弦打滑':this.direction>0?'辅助轮接合':'主轮接合';
   return !this.play?'模拟暂停':this.manual>0?'手动上弦':!this.linked?'自动陀已分离':this.fault==='auto'?'换向空转':this.slipping?'满弦打滑':this.direction>0?'辅助轮接合':this.direction<0?'主轮接合':this.wear?'佩戴中':'静置'
  }
@@ -5178,7 +5269,7 @@ class Movement{
   this.wound+=d/BARREL_PERIOD*TAU;
   this.reserve=clamp(seconds,0,CAPACITY);
   if(this.available&&this.stopped)this.restart();
-  if(!this.available&&!this.stopped)this.arrest();
+  if(!this.hacked&&!this.available&&!this.stopped)this.arrest();
   this.evaluate()
  }
  faultMode(code){
@@ -5186,7 +5277,7 @@ class Movement{
   if(this.fault==='disconnect'&&this.savedLoss){this.reserve=this.savedLoss[0];this.drift=this.savedLoss[1];this.savedLoss=null}
   if(this.fault==='oscillator')this.rate=0;
   if(code==='disconnect')this.savedLoss=[this.reserve,this.drift];
-  this.fault=code;this.play=true;this.manual=0;
+  this.selectCrown(0,true);this.fault=code;this.play=true;this.manual=0;
   if(code==='low'){this.savedReserve=this.reserve;this.wear=false;this.shakeT=0;this.omega=0;this.rot=0;this.autoAngle=0;this.setReserve(12)}
   if(code==='auto'){this.toggleWear(true);this.shake()}
   if(!this.available&&!this.stopped)this.arrest();
@@ -5227,11 +5318,60 @@ class Movement{
   this.slipping=seconds-accepted>1e-8;
   if(this.stopped&&this.available)this.restart();
  }
+ selectCrown(notch,instant=false){
+  if(this.stemOut||![0,1,2].includes(notch))return false;
+  if(this.position>0&&this.manual){
+   if(!instant)return false;
+   this.turnCrown(this.manual) // finish the set increment or clear the date finger before withdrawal
+  }
+  this.manual=0;this.notch=notch;
+  if(instant){while(this.shifting)this.shift(.02);this.evaluate()}
+  else this.play=true;
+  return true
+ }
+ shift(step){
+  const from=this.position,sign=Math.sign(this.notch-from);
+  const end=from<1&&sign>0||from>1&&sign<0?1:this.notch;
+  const t=this.position=abs(end-from)<=step?end:from+sign*step;
+  const {nearest,ratio,pinion,rim}=Selector;
+  if(t<1||from<1){
+   if(from===0){
+    this.seated=this.spindle;this.indexed=nearest(this.spindle,-this.wheel/ratio,pinion.n)
+   }else if(from===1){
+    this.indexed=this.spindle;this.seated=nearest(this.spindle,this.hand,keyless.clutchTeeth)
+   }
+   // The saw teeth have separated before the opposite face is indexed.
+   this.spindle=mix(this.seated,this.indexed,smooth(.43,.60,t))
+  }else{
+   const minute=TAU*(this.pulse.seconds+this.timeShift)/period.minuteWheel;
+   if(from===1||from===2)this.gap=Selector.phase(.545,this.corrector,minute);
+   const next=nearest(this.wheel,Selector.phase(t-1,this.corrector,minute,this.gap),rim.n);
+   this.spindle-=(next-this.wheel)/ratio;this.wheel=next
+  }
+ }
+ get safeDate(){const h=wrap(this.reading,86400)/3600;return h>=3&&h<20}
+ quickSet(){
+  if(this.stemOut||this.shifting||this.position!==1||this.manual||!this.safeDate)return false;
+  this.manual=1/Selector.ratio;this.play=true;return true
+ }
+ turnCrown(turns){
+  if(this.stemOut||this.shifting)return 0;
+  if(!this.position)return this.windByHand(turns);
+  if(this.hacked)this.timeShift-=turns*Selector.seconds;
+  else this.corrector+=turns*TAU*Selector.ratio;
+  this.spindle+=turns*TAU;this.wheel-=turns*TAU*Selector.ratio;
+  this.evaluate();return 0
+ }
  windByHand(turns){
+  if(this.stemOut||this.shifting||this.position)return 0;
+  // The click holds the crown wheel. Only the square shaft and clutch
+  // back up, climbing a saw tooth and dropping back after each pitch.
+  const stroke=max(0,turns*TAU-this.freePlay);
+  this.spindle+=turns*TAU;
   // Take up the remainder of an automatic ratchet pitch before transmitting
   // torque. Do not teleport the crown wheel to the next gap on a mode change.
-  const gain=max(0,turns*TAU*keyless.pitches-this.pickup)/manualPair.teeth;
-  this.hand+=turns*TAU;
+  const gain=max(0,stroke*keyless.pitches-this.pickup)/manualPair.teeth;
+  this.hand+=stroke;
   this.wound+=gain;
   const room=(CAPACITY-this.reserve)*TAU/BARREL_PERIOD;
   this.slip+=max(gain-room,0);this.slipping=gain>room;
@@ -5260,13 +5400,14 @@ class Movement{
   let span=this.speed*dt;
   this.direction=0;this.slipping=false;
   while(span>1e-9){
-   const steady=!this.manual&&!this.wear&&!this.shakeT&&abs(this.omega)<.001&&abs(ang(this.rot))<.001;
+   const steady=!this.shifting&&!this.manual&&!this.wear&&!this.shakeT&&abs(this.omega)<.001&&abs(ang(this.rot))<.001;
    const h=min(span,steady?1:1/180);span-=h;
    this.elapsed+=h;
    let handAdvance=0;
-   if(this.manual>0){
-    let turn=min(h*keyless.speed,this.manual);
-    this.manual=max(0,this.manual-turn);handAdvance=this.windByHand(turn)
+   if(this.shifting)this.shift(h*Selector.speed);
+   else if(this.manual){
+    const turn=Math.sign(this.manual)*min(h*keyless.speed,abs(this.manual));
+    this.manual-=turn;handAdvance=this.turnCrown(turn)
    }
    if(!this.dragging&&!steady){
     this.shakeT=max(0,this.shakeT-h);
@@ -5276,6 +5417,7 @@ class Movement{
     if(this.wear||this.shakeT||abs(this.omega)>.036||abs(torque)>.7||abs(ang(this.rot))>.054)this.spin(h*this.omega,handAdvance);
     else {this.omega=0;this.autoAngle-=this.linked?ang(this.rot):0;this.rot-=ang(this.rot)}
    }
+   if(this.hacked)continue; // brake holds the rim, including the current beat phase
    if(this.available){
     if(this.stopped)this.restart();
     const use=min(h,this.reserve);
@@ -5301,9 +5443,19 @@ class Movement{
  evaluate(){
   const p=this.pulse,a=this.angles||(this.angles={});
   this.frame=p;
-  const t=p.seconds;
-  this.time=DEMO_TIME+t;this.reading=DEMO_TIME+max(p.ticks,floor(this.beat))/8;
-  for(let id in period)a[id]=TAU*(t+(['intermediate','barrel'].includes(id)?this.drift:0))/period[id];
+  this.clutchLift=max(Selector.lift(this.position),keyless.ramp*this.freePlay*keyless.clutchTeeth/TAU);
+  this.carrier=max(0,this.clutchLift-Selector.first);
+  const t=p.seconds,indicated=t+this.timeShift;
+  this.time=DEMO_TIME+indicated;this.runningTime=DEMO_TIME+max(p.ticks,floor(this.beat))/8;
+  // Share one readout with the quickset guard. Discard sub-microsecond
+  // integration noise at hour boundaries, not the physical wheel phase.
+  this.reading=this.runningTime+round(this.timeShift*1e6)/1e6;
+  for(let id in period){
+   const seconds=indicatedParts.includes(id)?indicated:t;
+   a[id]=TAU*(seconds+(['intermediate','barrel'].includes(id)?this.drift:0))/period[id]
+  }
+  a.settingWheel=this.wheel;a.dateCorrector=this.corrector;
+  a.setting=Keywork.angle(this.position);a.yoke=Keywork.fork(this.clutchLift);a.stopLever=Keywork.brake(this.clutchLift);
   a.barrelLid=a.barrel;
   a.arbor=a.ratchet=-this.wound;
   a.mainspring=a.barrel-this.slip;
@@ -5312,7 +5464,11 @@ class Movement{
   this.crownSlide=keyless.travel*(1-(1-abs(sin(this.pickup*.5)))**3);
   this.crownX=this.crownSlide*keyless.guide[0];this.crownY=this.crownSlide*keyless.guide[1];
   const da=direction(shaft.ratchet,plus(shaft.crownWheel,[this.crownX,this.crownY]))-keyless.bearing;
-  a.crownWheel=this.hand*keyless.ratio+da*(manualPair.teeth+manualPair.leaves)/manualPair.leaves;
+  const crown=this.hand*keyless.ratio+da*(manualPair.teeth+manualPair.leaves)/manualPair.leaves;
+  if(crown!==a.crownWheel||this.clickSlide!==this.crownSlide){
+   a.click=Click.angle(crown,this.crownX,this.crownY);this.clickSlide=this.crownSlide
+  }
+  a.crownWheel=crown;
   a.balance=a.roller=a.jewel=a.collet=p.b;
   a.lever=a.pallets=p.beta;
   a.rotor=a.bearing=this.rot;
@@ -5320,11 +5476,11 @@ class Movement{
   a.autoA=a.autoB=-this.autoAngle*pair.weightA.teeth/pair.weightA.leaves;
   a.driver=-a.ratchet*63/9;a.reduction=-a.driver*61/9;
   a.outA=-a.reduction*47/9;a.outB=-a.outA;
-  a.hourHand=this.time*TAU/43200;a.minuteHand=this.time*TAU/3600;a.secondHand=this.time*TAU/60;
-  const days=floor(this.time/86400),date=CalendarDrive.read(this.time);
+  a.hourHand=this.time*TAU/43200;a.minuteHand=this.time*TAU/3600;a.secondHand=(DEMO_TIME+t)*TAU/60;
+  const date=CalendarDrive.read(this.time),extra=CalendarDrive.correction(this.corrector);
   // The jumper snaps a 31-position ring through its last fraction near midnight.
-  a.dateRing=date.ring;a.dateLag=date.lag;
-  this.day=wrap(17+days,31)+1;
+  a.dateRing=date.ring+extra*CalendarDrive.spacing;a.dateLag=date.lag;
+  this.day=wrap(17+round(a.dateRing/CalendarDrive.spacing),31)+1;
  }
 }
 
@@ -5721,9 +5877,9 @@ function spokes(count,ri,ro,w,a=0){
  })
 }
 function profileGear(spec){
- const {n,r,m,phase,pressure=26*RAD}=spec;
- const pitch=TAU/n,base=r*cos(pressure),root=r-m*.956,tip=r+m*.758;
- const inv=a=>Math.tan(a)-a,half=.475*Math.PI/n;
+ const {n,r,m,phase,pressure=26*RAD,width=.475,addendum=.758}=spec;
+ const pitch=TAU/n,base=r*cos(pressure),root=r-m*.956,tip=r+m*addendum;
+ const inv=a=>Math.tan(a)-a,half=width*Math.PI/n;
  const side=s=>half+inv(pressure)-inv(Math.acos(min(1,base/s)));
  const W=side(root),part=[polar(root,-pitch/2),polar(root,-W-.037*pitch)];
  let left=[];
@@ -5736,6 +5892,49 @@ function profileGear(spec){
  const res=[];for(let i=0;i<n;i++)res.push(...around(part,i*pitch+phase));
  return res
 }
+// The same outline drives the mesh and the spring-loaded click. The long
+// teeth preserve the ratchet flanks, with deep gaps for the winding pinion.
+const Click=(()=>{
+ const spec=manualPair.to,tips=profileGear(spec),stride=tips.length/spec.n;
+ const pitch=TAU/keyless.longTeeth,root=spec.r-.40,pivot=[3.06,7.32],arm=1.261,heel=-.69;
+ const tooth=[polar(root,-.036),...around(tips.slice(2,stride-1),-spec.phase),polar(root,.036),polar(root,pitch/2)];
+ const wave=Array.from({length:keyless.longTeeth},(_,i)=>around(tooth,spec.phase+i*pitch)).flat();
+ tooth.push(rotate(tooth[0],pitch));
+ // Intersect the toe orbit with the offset segments and rounded corners of
+ // the adjacent teeth. The first contact limits the positive spring torque.
+ function angle(wheel,cx,cy){
+  const [ox,oy]=minus(plus(shaft.crownWheel,[cx,cy]),pivot),r=.19;
+  const phase=wheel+spec.phase,start=phase+round((.43-phase)/pitch)*pitch;
+  let stop=Math.PI;
+  for(let k=-1;k<=1;k++){
+   const a=start+k*pitch,c=cos(a),s=sin(a);
+   let x,y;
+   for(const [u,v] of tooth){
+    const X=ox+u*c-v*s,Y=oy+u*s+v*c;
+    if(x!==undefined){
+     const dx=X-x,dy=Y-y,l=hypot(dx,dy),d=hypot(x,y);
+     if(abs(d-arm)<=r)stop=min(stop,wrap(atan2(y,x)-Math.acos(clamp((d*d+arm*arm-r*r)/(2*d*arm),-1,1)),TAU));
+     const nx=dy/l,ny=-dx/l,proj=(x*nx+y*ny+r)/arm;
+     if(abs(proj)<=1){
+      const t=wrap(atan2(ny,nx)+Math.acos(proj),TAU),along=(arm*cos(t)-x)*dx+(arm*sin(t)-y)*dy;
+      if(along>=0&&along<=l*l)stop=min(stop,t)
+     }
+    }
+    x=X;y=Y
+   }
+  }
+  return stop
+ }
+ // Locate the actual drop within a long pitch, rather than playing a
+ // click at the arbitrary zero of the driving shaft.
+ const seated=angle(0,0,0);
+ let low=.5,high=1;
+ for(let i=0;i<18;i++){
+  const f=(low+high)/2;
+  if(angle(f*pitch,0,0)>seated)high=f;else low=f
+ }
+ return {pivot,arm,heel,wave,angle,anchor:[2.64,6.59],dropLead:1-high}
+})();
 const sq=(x,y,w,h=w)=>[[x-w/2,y-h/2],[x+w/2,y-h/2],[x+w/2,y+h/2],[x-w/2,y+h/2]];
 function indexSurface(g){
  if(!g.index){
@@ -5844,11 +6043,13 @@ class Piece{
  localAnchor(){
   const a=this.ref.clone().sub(this.base);
   if(this.hinged)a.applyQuaternion(this.spin.quaternion);
+  if(keyless.axis.includes(this.id))a.y+=this.spin.position.y;
+  else if(['setting','settingWheel','correctorLever','crownWheel'].includes(this.id))a.add(this.spin.position);
   return a.add(this.body.position)
  }
 }
 // A flat ribbon with rectangular section. Four separate faces preserve the
-// slender glint at each edge. Only the vertices of these two springs change.
+// slender glint at each edge. Reuse the vertex buffers as the spring bends.
 class Ribbon{
  constructor(piece,mat,N,w,h,z){
   this.N=N;this.w=w*.5;this.h=h*.5;this.z=z;
@@ -5861,13 +6062,23 @@ class Ribbon{
   piece.mesh(mat,g,true)
  }
  at(i,r,t){
-  const {pos,norm,z,h,w}=this,c=cos(t),s=sin(t);
+  const c=cos(t),s=sin(t);this.point(i,r*c,r*s,c,s)
+ }
+ path(points){
+  for(let i=0;i<=this.N;i++){
+   const [dx,dy]=minus(points[min(i+1,this.N)],points[max(i-1,0)]),l=hypot(dx,dy);
+   this.point(i,...points[i],dy/l,-dx/l)
+  }
+  this.end()
+ }
+ point(i,x,y,c,s){
+  const {pos,norm,z,h,w}=this;
   let j=i*8;
   for(let k=0;k<4;k++){
    const u=k===1?1:k===3?-1:0,v=k===0?-1:k===2?1:0;
    for(let b=0;b<2;b++){
-    let R=r+w*(u+v*(1-2*b));
-    pos.setXYZ(j,R*c,R*s,z+h*(v-u*(1-2*b)));norm.setXYZ(j++,u*c,u*s,v)
+    let R=w*(u+v*(1-2*b));
+    pos.setXYZ(j,x+R*c,y+R*s,z+h*(v-u*(1-2*b)));norm.setXYZ(j++,u*c,u*s,v)
    }
   }
  }
@@ -6039,7 +6250,7 @@ function goingTrain(s){
  d.axle(.139,1.687,2.975);
  const f=new Piece(s,'fourth',2.862,7.35);
  f.wheel('gold',pair.release.from,2.883,.108,[...spokes(8,.697,3.075,.138,.13),circle(.154)]);
- f.axle(.088,-1.477,3.262);f.axle(.165,1.191,2.993);
+ f.axle(.088,-1.467,3.262);f.axle(.165,1.191,2.993);
  f.pinion(pair.seconds,'to',.243,.162);
  f.ring('champagne',.173,.473,2.942,.065,.029);
  f.ring('nickel',.091,.185,2.963,.062,.013);
@@ -6049,16 +6260,31 @@ function motionWork(s){
  h.wheel('champagne',pair.reduce2.to,.354,.122,[...spokes(4,.982,2.596,.323),circle(.597)]);
  h.ring('rhodium',.464,.604,-.253,1.341,.029);
  h.ring('gold',.596,.812,.311,.141,.015);
- const c=new Piece(s,'cannon',.669,6.829);
- c.wheel('gold',pair.minutes.to,.748,.115,[...spokes(5,1.21,2.846,.246,.32),circle(.435)]);
+ const drive=new Piece(s,'cannonDrive',.748,6.829);
+ drive.wheel('gold',pair.minutes.to,.748,.115,[...spokes(5,1.21,2.846,.246,.32),circle(.435)]);
+ drive.ring('bronze',.421,.766,.77,.142,.022);
+ const c=new Piece(s,'cannon',.536,2.54);
  c.ring('nickel',.228,.418,-.213,2.03,.023);
  c.pinion(pair.reduce1,'from',.15,.421);
- c.ring('bronze',.417,.766,.77,.142,.022);
  const mw=new Piece(s,'minuteWheel',.535,5.88);
  mw.axle(.144,.185,.968);
  mw.wheel('gold',pair.reduce1.to,.536,.108,[...spokes(5,.756,1.961,.153),circle(.156)]);
  mw.pinion(pair.reduce2,'from',.153,.146);
  mw.ring('rose',.151,.385,.63,.093,.02);
+ // Compound setting wheel: cross-axis teeth above the plate, spur teeth
+ // below it. A single arbor runs through the slotted guide.
+ const sw=new Piece(s,'settingWheel',.837,2.21);
+ sw.wheel('gold',Selector.time.to,.536,.11,[circle(.132)]);
+ sw.wheel('rhodium',Selector.rim,Selector.top-.0545,.109,[circle(.132)]);
+ sw.axle(.13,.408,Selector.top+.071,0,0,'nickel');
+ sw.ring('bronze',.131,.28,.624,.09,.009);
+ sw.ring('nickel',.132,.24,Selector.top-.146,.077,.011);
+ const qc=new Piece(s,'dateCorrector',.514,2.13);
+ qc.wheel('gold',Selector.date.to,.536,.107,[circle(.12)]);
+ qc.axle(.117,.037,1.004,0,0,'nickel');qc.ring('nickel',.119,.235,.455,.112);
+ const q=CalendarDrive.quick,nosePoint=polar(-q.arm,q.axis);
+ qc.bar('steelBlue',ORIGIN,nosePoint,.213,.071,.059,.008,.119);
+ qc.disc('blued',q.pin,.072,.087,.005,...nosePoint,64);
  const relay=new Piece(s,'dateRelay',.341,3.01);
  relay.axle(.149,.066,.949);relay.wheel('nickel',pair.day1.to,.354,.104,[circle(.151)]);
  relay.pinion(pair.day2,'from',.127,.15);
@@ -6074,7 +6300,7 @@ function motionWork(s){
   ...[.438,.813,1.23,1.436,1.622,1.745,arm].map((r,i)=>polar(r,a+[-.82,-.697,-.634,-.557,-.373,-.144,-.029][i])),
   ...[arm,1.73,1.542,1.295,.966,.659,.41].map((r,i)=>polar(r,a+[.029,-.057,-.288,-.427,-.465,-.46,-.441][i]))
  ],.08,.043,.004)));
- const nose=day.mesh('blued',bevelRing(0,pin,.074,.092,.011,72).translate(...tip,0));
+ const nose=day.mesh('blued',bevelRing(0,pin-.003,.074,.092,.011,72).translate(...tip,0));
  day.update=m=>finger.rotation.z=nose.rotation.z=m.angles.dateLag;
  const ring=new Piece(s,'dateRing',.076,23.74);
  ring.plate('white',circle(11.754,0,0,194),.068,.091,0,[profile]);
@@ -6108,14 +6334,7 @@ function automaticModule(s){
  driver.pinion(pair.wind,'from',.169,.113);
  driver.ring('nickel',.132,.455,3.682,.095,.031);
  const crownWheel=new Piece(s,'crownWheel',manualPair.z,6.51);
- const spec=manualPair.to,tips=profileGear(spec),stride=tips.length/spec.n,wave=[];
- // Preserve the ratchet flanks but open deep spaces for the perpendicular pinion.
- for(let i=0;i<spec.n;i+=2){
-  const a=spec.phase+i*TAU/spec.n,root=spec.r-.40;
-  wave.push(polar(root,a-.036),...tips.slice(i*stride+2,(i+1)*stride-1),
-   polar(root,a+.036),polar(root,a+TAU/spec.n))
- }
- crownWheel.plate('rhodium',wave,manualPair.z,.161,0,[circle(.72)]);
+ crownWheel.plate('rhodium',Click.wave,manualPair.z,.161,0,[circle(.72)]);
  crownWheel.ring('nickel',.739,1.274,3.138,.043,.014);
  crownWheel.ring('chrome',1.281,1.349,3.14,.039,.009);
 }
@@ -6128,6 +6347,103 @@ const bzr=(a,b,c,d,n=9)=>Array.from({length:n},(_,i)=>{
  const t=i/n,u=1-t;return [0,1].map(j=>a[j]*u**3+3*b[j]*t*u*u+3*c[j]*t*t*u+d[j]*t**3)
 });
 const land=(p,r=.14)=>rounded(p,r,5);
+// CT 2824-2, parts 5–8 and 15. The stem dog, two followers in the clutch
+// groove and the stop pad share one stroke, not independent animations.
+const Keywork=(()=>{
+ const half=Selector.lift(2)/2,level=8.70-half,dog=2.02,stud=1.841;
+ const S=[-2,10.62+Selector.pull],Y=[-2.44,level],B=[2.63,level],cam=.83;
+ const L=-Y[0]-.666,D=B[0]-.666;
+ const angle=t=>Math.asin((t-1)*Selector.pull/dog);
+ const fork=h=>Math.asin((half-h)/L),brake=h=>Math.asin((h-half)/D);
+ const pin=a=>polar(cam,a,...Y),peg=a=>polar(stud,a-Math.PI/2,...S);
+ // Mill a curved slot along the locus of the yoke pin in the setting lever.
+ // The relieved return side allows the saw teeth to overrun in reverse.
+ const track=Array.from({length:41},(_,i)=>rotate(minus(pin(fork(Selector.lift(i/20))),S),-angle(i/20)));
+ const face=track.map((p,i)=>direction(track[max(0,i-1)],track[min(40,i+1)])-Math.PI/2);
+ const slot=[...track.map((p,i)=>polar(.092,face[i],...p)),
+  ...arc(.092,face[40],face[40]+Math.PI,16,...track[40]).slice(1,-1),
+  ...track.map((p,i)=>polar(-.092-.084*(1-smooth(0,14,i)),face[i],...p)).reverse(),
+  ...arc(.134,face[0]-Math.PI,face[0],16,...polar(-.042,face[0],...track[0])).slice(1,-1)];
+ // Three V seats. Intersect the round stud with each flank, including its
+ // ends, to get the actual spring depression while crossing a ridge.
+ const radius=.098,valleys=[0,1,2].map(i=>plus(peg(angle(i)),[0,-radius*Math.SQRT2]));
+ const ridge=([x,y],[u,v])=>[(x+u+v-y)/2,(y+v+u-x)/2];
+ const [A,M,C]=valleys,edge=[plus(A,[-.166,.166]),A,ridge(A,M),M,ridge(M,C),C,plus(C,[.166,.166])];
+ function depress(a){
+  const [x,y]=peg(a);let f=0;
+  for(let i=1;i<edge.length;i++){
+   const [u,v]=edge[i-1],[b,c]=edge[i],slope=(c-v)/(b-u);
+   const dx=clamp(x+slope*radius/Math.SQRT2,u,b)-x;
+   if(abs(dx)<radius)f=max(f,v+slope*(x+dx-u)+sqrt(radius**2-dx*dx)-y)
+  }
+  return f
+ }
+ return {S,Y,B,L,D,dog,stud,cam,angle,fork,brake,pin,slot,edge,depress}
+})();
+function keylessWork(s){
+ const {S,Y,B,L,D,dog,stud,cam,slot,edge,depress}=Keywork;
+ const seat=new Piece(s,'keySeat',1.468,7.08,ORIGIN,S);
+ for(const hinge of [Y,B]){
+  seat.axle(.114,1.789,2.724,...hinge);
+  seat.ring('nickel',.108,.189,2.331,.554,.009,...hinge);
+  seat.disc('blued',.184,1.819,.042,.008,...hinge);
+  seat.screw(...hinge,2.642,.188,.812,'blued',.148)
+ }
+ const lever=new Piece(s,'setting',1.415,4.8,S,plus(S,[.04,-.96]));lever.hinged=true;
+ lever.plate('brushed',land([[-.31,.29],[.22,.34],[.97,.164],[1.86,.23],[2.226,.147],[2.225,-.174],
+  [1.04,-.196],[.41,-.31],[.232,-.69],[.215,-1.72],[.42,-2.015],[1.225,-2.21],[1.226,-2.62],
+  [.374,-3.066],[-.352,-3.295],[-.61,-3.132],[-.379,-2.701],[-.212,-1.792]],.114),1.415,.142,.009,[circle(.154),slot]);
+ lever.axle(.122,1.4,1.765,dog,0); // dog enters the annular groove in the stem
+ lever.axle(.095,1.403,2.531,0,-stud,'steelBlue');
+ lever.disc('gilt',.119,2.528,.039,.006,0,-stud);
+ seat.screw(...S,1.505,.244,.84,'blued',.461);
+ const yoke=new Piece(s,'yoke',keyless.z,2.76,Y,plus(Y,[1.178,0]));yoke.hinged=true;
+ yoke.plate('rhodium',land([[-.25,.16],[-.145,.292],[.22,.274],[.665,.158],[L,.117],[L,-.124],
+  [.73,-.184],[.09,-.312],[-.25,-.188]],.121),keyless.z,.173,.014,[circle(.143)]);
+ yoke.disc('nickel',.232,keyless.z,.158,.008,L,0);
+ yoke.axle(.079,1.173,1.978,cam,0,'blued');
+ yoke.disc('blued',.115,2.023,.057,.01,cam,0);
+ const jumper=new Piece(s,'jumper',2.24,4.07,ORIGIN,[-2.279,8.924]);
+ const shoe=jumper.mesh('nickel',indexSurface(milled([...edge,[-1.452,8.93],[-1.836,8.84],[-2.55,8.845]],2.24,.123)));
+ const anchor=[-4.54,9.39];
+ jumper.axle(.129,1.046,2.271,...anchor);jumper.screw(...anchor,2.304,.23,.314,'blued',.104);
+ const jumperSpring=new Ribbon(jumper,'steelBlue',22,.077,.1,2.24);
+ const returnSpring=new Ribbon(jumper,'steelBlue',22,.06,.079,1.721);
+ const fixed=bzr(anchor,[-4.58,9.031],[-4.19,8.687],[-3.638,8.687]);
+ let prior;
+ jumper.update=m=>{
+  if(prior===m.clutchLift&&jumper.lock===m.position)return;prior=m.clutchLift;jumper.lock=m.position;
+  const flex=depress(m.angles.setting),[x,y]=Keywork.pin(m.angles.yoke);
+  shoe.position.y=-flex;
+  const a=[-2.486,8.926-flex],b=[x-.206,y-.112];
+  jumperSpring.path([...fixed,...bzr([-3.638,8.687],[-3.11,8.687],[-2.964,a[1]],a,13),a]);
+  returnSpring.path([...fixed,...bzr([-3.638,8.687],[-2.926,8.687],[-2.569,b[1]],b,12),b,[x+.115,b[1]]])
+ };
+ // The other side of the groove operates the brake. Its pad just reaches
+ // the balance rim at the last detent. A lower stud moves the carrier after
+ // the first detent has taken up the lost motion.
+ const stop=new Piece(s,'stopLever',2.04,5.66,B,plus(B,[-.51,-2.507]));stop.hinged=true;
+ const pad=rotate(minus(polar(5.175+.092+.0016,2.368,...shaft.balance),B),-Keywork.brake(Selector.lift(2)));
+ stop.plate('brushed',land([[-D,.137],[-.42,.18],[-.09,.312],[.302,.166],[.175,-.474],
+  [pad[0]+.05,pad[1]],[pad[0]-.052,pad[1]],[-.231,-.411],[-.529,-.23],[-D,-.112]],.112),keyless.z,.161,.011,[circle(.145)]);
+ stop.disc('nickel',.232,keyless.z,.158,.008,-D,0);
+ stop.axle(.084,1.128,1.931,-D,0,'blued');
+ stop.disc('bronze',.092,2.034,.199,.008,...pad);
+ const carrier=new Piece(s,'correctorLever',1.151,3.221,ORIGIN,[1.388,7.316]);
+ const rails=[7.003,7.833];
+ carrier.plate('nickel',land([[-.307,7.315],[-.325,6.785],[.602,6.704],[1.762,6.701],[1.772,8.593],
+  [1.061,8.593],[.952,8.201],[.426,8.201],[.402,7.516]],.098),1.15,.141,.007,
+  [aroundPoint(shaft.dateSeat,.156),...rails.map(y=>land(sq(1.346,y+.246,.243,.746),.117))]);
+ for(const y of rails)seat.screw(1.346,y,1.245,.18,.368,'blued',.201);
+ const foot=[2.355,6.077];seat.screw(...foot,1.24,.18,.34,'blued',.196);
+ const leaf=new Ribbon(seat,'steelBlue',15,.064,.076,1.147);
+ let last;
+ seat.update=m=>{
+  if(last===m.carrier)return;last=m.carrier;
+  const end=[1.609,6.658-last];
+  leaf.path([...bzr(foot,[2.341,6.54-last*.56],[2.09,end[1]],end,14),end,[1.289,end[1]]])
+ }
+}
 function mainAssembly(s){
  const plate=new Piece(s,'plate',.947,26.43);
  const windows=[
@@ -6139,10 +6455,11 @@ function mainAssembly(s){
  ];
  const mount=[
   ['barrel',.292],['intermediate',.138],['third',.55],['fourth',.468],['escape',.084],['lever',.072],['balance',1.012],
-  ['minuteWheel',.174],['dateRelay',.169],['calendar',.178]
+  ['minuteWheel',.174],['dateRelay',.169],['calendar',.178],['dateCorrector',.145]
  ];
  plate.plate('perlage',circle(12.647,0,0,156),.948,.18,.014,[
   land(sq(0,keyless.y+.08,2.12,.59),.09),
+  land(sq(0,shaft.settingWheel[1]+Selector.travel/2,.36,Selector.travel+.36),.165),
   ...mount.map(([key,r])=>aroundPoint(shaft[key],r)),
   ...windows.map(([x,y,r])=>circle(r,x,y,24))
  ]);
@@ -6170,7 +6487,7 @@ function mainAssembly(s){
  plate.ring('rhodium',.364,1.081,.684,.138,.028,...shaft.balance);
  plate.incabloc(...shaft.balance,.633,-1);
  plate.ring('rhodium',.389,1.002,.773,.04,.013,...shaft.balance);
- plate.plate('nickel',sector(8.071,8.265,-.414,4.811,0,148),.464,.686,.022);
+ for(const [a,b] of [[-.414,1.588],[1.833,4.811]])plate.plate('nickel',sector(8.071,8.265,a,b,0,88),.464,.686,.022);
  for(let [x,y,r] of [[6.131,-6.991,.271],[-9.998,-2.382,.357],[-3.315,9.314,.388]]){
   plate.axle(r,1.031,2.718,x,y,'brushed');plate.disc('edge',r*1.084,2.697,.061,.019,x,y,30)
  }
@@ -6199,22 +6516,28 @@ function mainAssembly(s){
  dialPlate.plate('brushed',land([[3.799,.981],[4.097,3.877],[2.672,5.908],[3.892,6.888],[6.707,4.517],[7.775,1.89],[7.844,-.83],[6.21,-2.103]],.44),.171,.104,.014,[circle(1.009,...shaft.balance),circle(.482,4.635,3.021)]);
  dialPlate.ring('rhodium',.973,1.143,.135,.085,.014,...shaft.balance);
  dialPlate.bearing(4.635,3.021,.124,.134,.454,-1);
- const setting=new Piece(s,'setting',2.392,9.62,ORIGIN,[.431,8.97]);
- // Open channel from the case to the stem tip, widened at the two pinions.
- const slot=[[.438,11.82],[.438,10.09],[1.438,10.09],[1.438,9.49],
-  [.795,9.49],[.795,7.98],[.37,7.98],[.37,7.426]];
- setting.plate('perlage',land([[-2.99,10.977],[-2.159,9.408],[-1.146,7.341],[.416,5.344],[2.154,5.275],[3.942,6.639],[3.673,9.503],[2.664,11.306],[1.042,11.917],
-  ...slot,...slot.slice().reverse().map(([x,y])=>[-x,y]),[-.903,11.69]],.108),1.843,.77,.044,[circle(.379,2.27,8.237)]);
- setting.plate('smoke',land([[3.28,9.073],[2.295,8.683],[1.195,9.135],[.773,8.844],[.153,8.844],[.153,8.566],[.773,8.566],[1.664,8.123],[2.035,7.816],[.774,3.93],[.985,3.201],[1.356,3.673],[2.785,7.792],[3.799,8.477]],.097),2.444,.135,.027);
- setting.screw(2.824,8.582,2.524,.255,1.265,'blued',.482);
- setting.axle(.432,2.214,3.192,...shaft.crownWheel);
- setting.screw(...shaft.crownWheel,3.181,.624,-.293,'blued',.13);
+ keylessWork(s);
  // Pawl and U-spring at the crown wheel (CT 2824-2, figures 17–19).
- const click=new Piece(s,'click',3.223,3.812,ORIGIN,[2.036,7.838]);
- click.plate('nickel',land([[.981,8.042],[1.706,8.18],[1.896,8.724],[2.426,8.255],[2.514,7.968],[2.909,7.241],[3.691,7.197],[3.758,6.901],[2.159,5.772],[1.861,5.698],[2.216,6.632],[.931,7.672]],.101),3.214,.083,.014);
- click.axle(.167,3.171,3.323,2.032,7.859,'rhodium');
- click.disc('blued',.111,3.328,.033,.01,2.032,7.859);
- click.tube('steelBlue',.055,[[1.921,6.679,3.262],[.61,5.221,3.262],[.495,4.972,3.262],[.719,4.663,3.262],[.977,4.71,3.262],[1.879,5.812,3.262]],26);
+ const {pivot,arm,heel}=Click,click=new Piece(s,'click',3.27,2.86,pivot,plus(pivot,[.84,0]));
+ click.hinged=true;
+ click.plate('nickel',land([[heel-.14,-.12],[-.42,-.13],[0,-.32],[.77,-.134],[arm+.14,-.19],
+  [arm+.208,.132],[arm-.14,.224],[.72,.157],[0,.327],[-.48,.136],[heel-.14,.145]],.12),3.27,.102,.012,[circle(.13)]);
+ click.disc('rhodium',.187,3.145,.30,.005,arm,0,64);
+ click.disc('steelBlue',.108,3.224,.136,.006,heel,0);
+ click.disc('edge',.105,3.324,.023,.01,arm,0);
+ const {anchor}=Click,spring=new Piece(s,'clickSpring',3.184,3.31,ORIGIN,[2.356,5.27]);
+ spring.axle(.1,2.814,3.201,...anchor);spring.screw(...anchor,3.22,.166,.58,'blued',.056);
+ const fixed=[...bzr(anchor,[2.64,6.22],[2.51,5.727],[2.356,5.27]),...bzr([2.356,5.27],[2.192,4.78],[2.75,4.686],[2.864,5.112])];
+ const blade=new Ribbon(spring,'steelBlue',fixed.length+15,.07,.058,3.184);
+ let last;
+ spring.update=m=>{
+  const a=m.angles.click;if(a===last)return;last=a;
+  const [x,y]=polar(heel,a,...pivot),tip=y-.146;
+  const path=[...fixed,...bzr([2.864,5.112],[3.01,5.61],[2.831,tip],[3.205,tip],14),[3.205,tip]];
+  // The free end slides under the heel instead of stretching with it.
+  const length=path.slice(fixed.length+1).reduce((l,p,i)=>l+dist(p,path[fixed.length+i]),0);
+  blade.path([...path,[3.205+2.377-length,tip]])
+ }
 }
 function trainPlates(s){
  const F=shaft.lever,A=shaft.balance;
@@ -6234,8 +6557,13 @@ function trainPlates(s){
  [1.969,3.633],[3.918,4.7],[4.598,6.518],[3.428,8.497],[1.566,9.765],
  [1.253,9.91],[1.253,9.406],[-1.253,9.406],[-1.253,10.324],[-2.346,10.408]];
  barrel.plate('geneva',land(landB,.189),2.823,.185,.026,
- [aroundPoint(shaft.barrel,.411),aroundPoint(shaft.crownWheel,.724),circle(.53,-9.998,-2.382),circle(.587,-3.315,9.314),circle(.449,3.383,6.545),circle(.34,-9.145,6.902),circle(.251,-4.522,8.914)]);
+ [aroundPoint(shaft.barrel,.411),aroundPoint(shaft.crownWheel,.724),aroundPoint(Click.anchor,.143),aroundPoint(Click.pivot,.149),circle(.53,-9.998,-2.382),circle(.587,-3.315,9.314),circle(.449,3.383,6.545),circle(.34,-9.145,6.902),circle(.251,-4.522,8.914)]);
  barrel.ring('champagne',.257,.504,2.918,.066,.02,...shaft.barrel);
+ const posts=new Piece(s,'clickPost',3.168,5.07,ORIGIN,shaft.crownWheel);
+ posts.screw(...Click.pivot,3.335,.216,-.812,'blued',.518);
+ posts.axle(.437,2.644,3.192,...shaft.crownWheel);
+ posts.ring('brushed',.425,.688,2.821,.17,.012,...shaft.crownWheel);
+ posts.screw(...shaft.crownWheel,3.181,.624,-.293,'blued',.13);
  for(let [x,y,r] of [[-9.998,-2.382,.61],[-3.315,9.314,.612],[3.383,6.545,.442],[-9.145,6.902,.35]]){
   barrel.ring('edge',r*.888,r*1.345,2.915,.043,.015,x,y);barrel.screw(x,y,2.944,r,x*2,'blued',.214)
  }
@@ -6293,7 +6621,8 @@ function balanceCock(s){
  }
 }
 function autoPlates(s){
- const mount=[[-6.253,-1.93,.444],[.724,-7.137,.547],[2.941,4.189,.484]];
+ // The first standoff must clear the entire swept disc, not just a spoke window.
+ const mount=[[-6.51,-3.745,.28],[.724,-7.137,.547],[2.941,4.189,.484]];
  const low=new Piece(s,'autoLower',3.292,16.97,ORIGIN,[0,-2.471]);
  const fp=[
   ...arc(7.879,-2.821,-.622,61),[4.76,-1.831],[4.27,-.563],[4.035,2.486],[3.67,4.821],[2.499,5.142],...arc(1.662,.351,-3.365,25,.139,4.62),[-3.159,4.017],[-2.286,2.904],[-1.807,1.31],[-2.267,.29],[-3.331,-.432],[-5.064,-.149],[-6.22,.604],[-7.053,.054]];
@@ -6588,11 +6917,11 @@ function caseAssembly(s){
 // Axial saw teeth on opposite faces of the clutch. Each ramp has a steep
 // driving side; in the winding position the two sets interlock, not overlap.
 function clutchFace(outside){
- const points=[],sides=[],count=8;
+ const points=[],sides=[],count=keyless.clutchTeeth;
  for(let i=0;i<count;i++)for(let j=0;j<4;j++){
   const start=points.length;
   for(let t of [j/4,(j+1)/4]){
-   const a=TAU*(i+t)/count+(outside?-.012:.012),face=mix(9.31,9.14,t)+(outside?.008:-.008);
+   const a=TAU*(i+t)/count+(outside?-.012:.012),face=9.31-keyless.ramp*t+(outside?.008:-.008);
    for(let z of outside?[face,9.35]:[9.10,face])for(let r of [.377,.653])points.push([...polar(r,a),z])
   }
   for(let face of [[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]])sides.push(face.map(k=>start+k));
@@ -6626,13 +6955,16 @@ function lugsAndCrown(s){
  const {z,y,pinion}=keyless;
  const onStem=(p,mat,g)=>p.add(mat,g.rotateX(-Math.PI/2),0,0,z);
  const stem=new Piece(s,'stem',z,14.628,ORIGIN,[0,14.57]);
- onStem(stem,'rhodium',bevelRing(0,.165,7.71,.34,.021));
- onStem(stem,'rhodium',milled(sq(0,0,.398),8.605,1.45,.004));
- onStem(stem,'rhodium',bevelRing(0,.321,14.665,10.67,.018));
+ onStem(stem,'rhodium',bevelRing(0,.165,5.95,.34,.021));
+ onStem(stem,'rhodium',milled(sq(0,0,.398),7.725,3.21,.004));
+ onStem(stem,'rhodium',segmented([[0,9.33],[.302,9.33],[.321,9.35],[.321,10.469],[.301,10.487],
+  [.157,10.487],[.157,10.753],[.301,10.753],[.321,10.771],[.321,19.982],[.303,20],[0,20]],64));
  // Square seat on the sliding pinion; round journal through the winding
  // pinion. The square can pass through both bores when the stem is removed.
  const clutch=new Piece(s,'slidingPinion',z,1.95,ORIGIN,[0,8.69]);
- for(let [r,at,h] of [[.67,8.28,.36],[.414,8.70,.48],[.67,9.02,.16]])
+ onStem(clutch,'rhodium',milled(profileGear(Selector.pinion),Selector.front+.085,.17,0,[sq(0,0,.448)]));
+ const collar=Selector.front+.17;
+ for(let [r,at,h] of [[.67,(collar+8.46)/2,8.46-collar],[.414,8.70,.48],[.67,9.02,.16]])
   onStem(clutch,'nickel',milled(circle(r),at,h,.009,[sq(0,0,.448)]));
  onStem(clutch,'nickel',clutchFace(false));
  const wheel=new Piece(s,'windingPinion',z,2.96,ORIGIN,[0,y]);
@@ -6789,9 +7121,14 @@ class WatchModel{
   for(let p of this.list){
    if(p.id in a)p.spin.rotation.z=a[p.id];
    if(p.id==='crownWheel')p.spin.position.set(movement.crownX,movement.crownY,0);
+   if(p.id==='settingWheel')p.spin.position.y=Selector.travel-movement.carrier;
+   if(p.id==='correctorLever')p.spin.position.y=-movement.carrier;
+   if(p.id==='setting')p.spin.position.z=movement.stemOut||abs(this.parts?.stem?.body.position.y||0)>.001?-.183:0;
    if(keyless.axis.includes(p.id)){
-    p.spin.rotation.y=-movement.hand;
-    p.spin.position.set(0,0,keyless.z).applyQuaternion(p.spin.quaternion).multiplyScalar(-1);p.spin.position.z+=keyless.z
+    p.spin.rotation.y=-(p.id==='windingPinion'?movement.hand:movement.spindle);
+    p.spin.position.set(0,0,keyless.z).applyQuaternion(p.spin.quaternion).multiplyScalar(-1);p.spin.position.z+=keyless.z;
+    if(p.id==='slidingPinion')p.spin.position.y=-movement.clutchLift;
+    else if(p.id!=='windingPinion')p.spin.position.y=movement.position*Selector.pull
    }
    if(p.update&&p.body.visible)p.update(movement)
   }
@@ -6923,7 +7260,7 @@ class Gestures{
    let [a,b]=fingers.values();
    return b?[(a[0]+b[0])/2,(a[1]+b[1])/2,max(1,dist(a,b))]:[...a,0]
   };
-  let origin,prev,mode,mouse,time,swiped,lastClick=0,lastTap,lastPicked;
+  let origin,prev,mode,mouse,time,swiped,lastClick=0,lastTap,lastPicked,grip;
   const xy=e=>{let r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
   const down=e=>{
    if(e.button>2)return;
@@ -6937,7 +7274,12 @@ class Gestures{
      const target=lens.pick(origin[0],origin[1],true)?.id;
      if(target==='rotor'||(target==='bearing'&&event('hubDrag'))){mode='wind';event('windStart')}
     }
-   }else swiped=true;
+    if(mode==='rotate'&&event('canSet')&&['stem','crown'].includes(lens.pick(...origin)?.id)){
+     // Lock the gesture to the projected stem, also after rotating the watch.
+     const a=lens.point(s.parts.stem.localAnchor()),b=lens.point(s.parts.crown.localAnchor()),d=dist(a,b);
+     if(d>6){mode='crown';grip={x:(b[0]-a[0])/d,y:(b[1]-a[1])/d,notch:event('notch'),steps:0}}
+    }
+   }else {swiped=true;if(mode==='crown')mode='rotate'}
    prev=midpoint();lens.dragging=true;canvas.classList.add('grab')
   };
   const move=e=>{
@@ -6947,6 +7289,20 @@ class Gestures{
    let dx=next[0]-prev[0],dy=next[1]-prev[1];
    swiped=true;
    if(next[2]){lens.zoom(prev[2]/next[2],...next);lens.pan(dx,dy)}
+   else if(mode==='crown'){
+    const [u,v]=minus(next,origin),along=u*grip.x+v*grip.y,across=v*grip.x-u*grip.y;
+    if(grip.pull===undefined)grip.pull=abs(along)>abs(across);
+    if(grip.pull)event('pull',clamp(grip.notch+round(along/15),0,2));
+    else if(grip.notch===1){
+     // Finish a complete date tooth even on a short swipe. Never leave the
+     // correcting finger between two ring teeth when the pointer lifts.
+     if(!grip.steps&&abs(across)>15){grip.steps=1;event('correct',across<0)}
+    }else{
+     const steps=round(across/4);
+     if(steps!==grip.steps)event('twist',steps-grip.steps);
+     grip.steps=steps
+    }
+   }
    else if(mode==='wind'){
     const c=lens.point(s.parts.rotor.localAnchor()),d=ang(direction(c,prev)-direction(c,next));
     const flip=unitZ.clone().applyQuaternion(lens.q).z<0?-1:1;
@@ -7002,14 +7358,14 @@ const trays=[
   [lift('backGlass back',17),lift('gasket',7,0,0,.19)]],
  ['取下自动陀','自动上弦','先松开中心螺钉，再提起偏心自动陀和滚珠轴承。此时停止从手腕补充动力，之前卷紧的主发条仍能带动机芯。',trayPose,49,aimAt(0,0,9),
   [lift('pivotScrew',22,0,0,0,TAU*1.34),lift('bearing rotor',14,0,0,.27)]],
- ['退出表冠与柄轴','机芯出壳','解除定位后，沿轴线抽出表冠和柄轴。方轴从离合轮中滑出，再穿过立轮的圆孔。两只轮都留在机芯里，此时不能手动上弦。',pose(backRotation,23,-28,-11),60,aimAt(0,9,1.8),
+ ['退出表冠与柄轴','机芯出壳','先压下拉档，使销钉退出柄轴环槽，再沿轴线抽出表冠和柄轴。方轴从离合轮中滑出，再穿过立轮的圆孔。两只轮都留在机芯里，此时不能上弦或拨针。',pose(backRotation,23,-28,-11),60,aimAt(0,9,1.8),
   [lift('stem crown',0,0,14.5)]],
  ['分离中壳与机芯','机芯出壳','机芯沿底盖一侧离开表壳。为了看清相对位移，镜头跟着机芯移动，表镜和表圈留在壳上。',trayPose,51,aimAt(0,0,-7.7),
   [lift(outside,-21)]],
  ['卸下指针与表盘','表盘一侧','从最高的秒针开始，依次提起分针、时针和表盘。三根指针看似共用一根轴，实际装在相互套叠的轴和管上。',frontTray,45,aimAt(0,0,-7),
   [lift('secondHand',-21),lift('minuteHand',-18,0,0,.1),lift('hourHand',-15,0,0,.21),lift('dial',-10.4,0,0,.34)]],
  ['分开日历与拨针轮系','表盘一侧','先抬起固定件和日历传动件，再分开时轮、日期环与分针轮系。分针和时针的 12 倍转速差就来自这一侧。',faceTray,36,aimAt(0,0,-5),
-  [lift('datePlate',-15.4),lift('calendar dateRelay',-12.7,0,0,.074),lift('hourWheel',-10,0,0,.16),lift('dateRing',-8.4,0,0,.24),lift('minuteWheel',-6.1,0,0,.32),lift('cannon',-3.7,0,0,.42)]],
+  [lift('datePlate',-15.4),lift('calendar dateRelay dateCorrector',-12.7,0,0,.074),lift('hourWheel',-10,0,0,.16),lift('dateRing',-8.4,0,0,.24),lift('minuteWheel settingWheel',-6.1,0,0,.32),lift('cannon',-4.2,0,0,.42),lift('cannonDrive',-2.1,0,0,.5)]],
  ['提起自动上弦组件','自动上弦','回到机芯背面。两层夹板夹着四组小轮，整个组件可以一起提起。下方的大钢轮是连接发条轴的棘轮。',trayPose,34,aimAt(0,0,5),
   [lift(autoBlock,10)]],
  ['打开换向轮组','自动上弦','分开下夹板、四组轮和自动上弦框架。两只换向轮在相反的转向下轮流接合，共用一条减速路径。',pose(straightBack,-32,54,17),25,aimAt(-1.4,-1.45,14),
@@ -7020,8 +7376,8 @@ const trays=[
   [lift('palletBridge',6)]],
  ['观察双叉瓦','擒纵调速','两块红宝石固定在同一把叉上，交替挡住擒纵轮齿。脱离后，轮齿会失去约束。这里保留装配状态下的节拍，便于观察。',pose(forkRotation,22,49,-17),12,aimAt(3,-1.92,3),
   [lift(lockSet,4.9)]],
- ['取下上弦钢轮','动力储存','依次移开棘轮、冠轮和止逆件。棘轮固定在发条轴上，止逆件防止已经上紧的发条从输入端倒放。',nearTray,24,aimAt(-3.9,3.94,5),
-  [lift('ratchet',9),lift('crownWheel',6.44,0,0,.16),lift('click',4.16,0,0,.3)]],
+ ['取下上弦钢轮','动力储存','先取下压片、止逆簧与爪，再提起冠轮和棘轮。爪尖扣住的是冠轮长齿，经冠轮限制棘轮和发条轴倒转。',nearTray,24,aimAt(-3.9,3.94,5),
+  [lift('clickPost',10),lift('clickSpring click',7.92,0,0,.14),lift('crownWheel',5.86,0,0,.26),lift('ratchet',3.89,0,0,.38)]],
  ['拆下条盒夹板','动力储存','沿定位柱方向提起夹板。条盒夹板支承发条轴，下面露出圆形发条盒。相比轮系的小齿轴，它的直径大得多。',nearTray,29,aimAt(-3,2,5.32),
   [lift('barrelBridge',9)]],
  ['抬起发条盒','动力储存','条盒外圈带齿，装配时与中间轮的钢制小齿轴啮合。注意发条轴和外壳在上弦、走时两个过程中承担不同角色。',nearTray,25,aimAt(-4,1.249,5),
@@ -7034,7 +7390,7 @@ const trays=[
   [lift('fourth',10.25),lift('third',5.926,0,0,.27)]],
  ['移出中间轮与擒纵轮','走时轮系','最后移走偏心的中间轮和擒纵轮。装在一起时，从中间轮的慢转到擒纵轮的间歇快转，能量以更快的节拍送出。',pose(straightBack,34,32,11),20,aimAt(-2.496,-3.409,4),
   [lift('intermediate',6.145),lift('escape',3.82,0,0,.314)]],
- ['回到主夹板','支承结构','主夹板上的拨针定位件、离合轮和立轮仍留在原位。观察立轮的圆孔和离合轮的方孔，再反向装回柄轴。','movement',32,aimAt(),[]]
+ ['回到主夹板','支承结构','拉档、定位簧、离合杆和停秒杆还留在主夹板上。装回柄轴时，方轴穿过立轮圆孔，插入离合轮方孔，拉档销才落回环槽。','movement',32,aimAt(),[]]
 ].map(([title,section,description,pose,size,point,lifts],i)=>({title,section,description,pose,size,point,lifts,source:trayReferences[i]}));
 function explodedPositions(multiplier=1){
  const Z=(keys,z,delay)=>lift(keys,z*multiplier,0,0,delay);
@@ -7042,10 +7398,10 @@ function explodedPositions(multiplier=1){
   Z('crystal bezel',-32,.21),Z('middle lugs',-23.5,.12),Z('clamp',-20.41,.13),
   lift('crown stem',-23.5*multiplier,0,13*multiplier,.12),
   Z('secondHand',-18,.1),Z('minuteHand',-16.92,.13),Z('hourHand',-15.81,.16),Z('dial',-13.74,.19),
-  Z(dateSet,-6.79,.115),Z('plate setting slidingPinion windingPinion',0,0),
+  Z(dateSet,-6.79,.115),Z('plate setting yoke jumper keySeat stopLever correctorLever slidingPinion windingPinion',0,0),
   Z('barrel intermediate third fourth escape arbor mainspring lever pallets',3,.04),
   Z('barrelLid palletBridge',5.114,.1),Z('trainBridge barrelBridge',8.15,.21),
-  Z('ratchet crownWheel click',10.644,.13),Z(oscillatorBlock,11.412,.17),
+  Z('ratchet crownWheel click clickSpring clickPost',10.644,.13),Z(oscillatorBlock,11.412,.17),
   Z('autoLower',14.116,.16),Z('reduction driver autoA autoB outA outB',16.633,.12),Z('autoUpper',19.318,.085),
   Z('rotor bearing pivotScrew',24.69,.04),Z('back backGlass gasket',32.195,0)
  ]
@@ -7064,6 +7420,12 @@ const VIEW={
  auto:['自动上弦',pose(straightBack,15,-17,5),24.9,'rotor pivotScrew bearing autoA autoB outA outB reduction driver ratchet arbor barrel barrelLid',aimAt(-1.142,-1,3.39)],
  manual:['手动上弦',pose(straightBack,35,-33,59),21.8,partsInMechanism.manual,aimAt(-2.7,10.6,2.18)],
  mesh:['立轮与冠轮',pose(straightBack,28,-54,-20),4.23,partsInMechanism.manual,aimAt(0,9.4,2.2)],
+ pawl:['止逆爪与簧',pose(straightBack,23,-10,-13),5.64,partsInMechanism.manual,aimAt(2.03,6.965,3.14)],
+ keyless:['表冠换挡',pose(straightBack,12,-17,-6),9.05,partsInMechanism.selector+' balance',aimAt(-.64,7.81,1.8)],
+ settingTrain:['拨针轮与跨轮',pose(straightBack,160,-39,-12),8.6,partsInMechanism.settingTrain,aimAt(.16,5.16,.7)],
+ quickDate:['校日轮与日期环',pose(straightBack,166,-27,19),6.2,partsInMechanism.settingTrain+' dateRing',aimAt(.03,7.4,.67)],
+ brake:['停秒杆与摆轮',pose(straightBack,13,9,0),11.4,partsInMechanism.selector+' balance',aimAt(2.7,5.77,1.9)],
+ crownFace:['表冠与读时','front',46.8,'*',aimAt(0,1.74)],
  race:['自动陀轴承',pose(straightBack,12,-10,72),7.648,'bearing pivotScrew rotor autoA autoB outA outB',aimAt(.409,-1.564,4.087)],
  spring:['发条盒',pose(straightBack,-19,-11,10),15.1,'barrel arbor mainspring',atAxis('barrel',2.105)],
  train:['走时轮系',pose(straightBack,13,19,11),22.23,'barrel mainspring arbor intermediate third fourth escape',aimAt(-3.745,.281,1.998)],
@@ -7072,16 +7434,17 @@ const VIEW={
  fork:['圆盘钉与叉口',poseBank.underside,2.716,'lever jewel roller balance pallets',aimAt(5.895,-.053,1.185)],
  staff:['双圆盘侧视',pose(forkRotation,-73,-9,0),3.781,'lever jewel roller balance hair collet stud',aimAt(5.73,-.186,1.442)],
  hair:['摆轮与游丝',pose(straightBack,13,17,25),12.618,partsInMechanism.oscillator+' lever pallets escape',atAxis('balance',2.398)],
- works:['指针传动',pose(dialRotation,-19,9,-19),13.422,'third fourth cannon minuteWheel hourWheel',aimAt(-.523,.34,.82)],
- hands:['同轴指针',pose(dialRotation,8,20,-4),37,'dial dateRing hourHand minuteHand secondHand cannon minuteWheel hourWheel third fourth'],
+ works:['指针传动',pose(dialRotation,-19,9,-19),13.422,'third fourth cannonDrive cannon minuteWheel hourWheel',aimAt(-.523,.34,.82)],
+ hands:['同轴指针',pose(dialRotation,8,20,-4),37,'dial dateRing hourHand minuteHand secondHand cannonDrive cannon minuteWheel hourWheel third fourth'],
  face:['指针读时','front',46,'*'],
- atlas:['停秒与日历','front',29,'plate datePlate dateRing hourWheel cannon minuteWheel calendar dateRelay third fourth']
+ atlas:['指针与日历','front',29,'plate datePlate dateRing hourWheel cannonDrive cannon minuteWheel calendar dateRelay third fourth']
 };
 const familyColors={
  auto:'f38b5d',spring:'ffc05f',gear:'f3b951',lever:'ee687b',balance:'51bbe6',hands:'72d7aa',case:'c8d6e2'
 };
 const shadeSets=[
- ['auto',partsInMechanism.winding+' autoUpper autoLower slidingPinion windingPinion crownWheel'],['spring',partsInMechanism.supply],
+ ['auto',partsInMechanism.winding+' autoUpper autoLower slidingPinion windingPinion crownWheel click clickSpring clickPost stem crown'],['spring',partsInMechanism.supply],
+ ['lever','setting yoke jumper stopLever correctorLever keySeat'],
  ['gear','intermediate third fourth'],['lever','escape lever pallets jewel'],['balance',partsInMechanism.oscillator],
  ['hands',partsInMechanism.hands+' '+partsInMechanism.dialSide]
 ];
@@ -7262,8 +7625,8 @@ class Assembly{
    neighbours that will light up when a component is inspected. */
 const directory=[
  ['表壳与佩戴','case','upperStrap lowerStrap buckle lugs middle bezel crystal back backGlass gasket clamp'],
- ['显示与日历','clock','dial secondHand minuteHand hourHand cannon minuteWheel hourWheel dateRelay calendar dateRing datePlate'],
- ['手动上弦与拨针','crown','crown stem slidingPinion windingPinion setting crownWheel click'],
+ ['显示与日历','clock','dial secondHand minuteHand hourHand cannonDrive cannon minuteWheel hourWheel dateRelay calendar dateRing datePlate'],
+ ['手动上弦与拨针','crown','crown stem slidingPinion windingPinion setting yoke jumper keySeat correctorLever settingWheel dateCorrector stopLever crownWheel click clickSpring clickPost'],
  ['自动上弦','wind','pivotScrew rotor bearing autoUpper autoA autoB outA outB reduction driver autoLower'],
  ['动力储存','spiral','ratchet arbor mainspring barrel barrelLid'],
  ['走时轮系','gear','intermediate third fourth'],
@@ -7288,20 +7651,30 @@ describe('dial','表盘','Dial','为指针提供固定的读时参照。三点�
 describe('secondHand','秒针','Seconds hand','红色长针直接显示中央秒轮的转角。','一分钟一周，每秒前行八个小步，每步约 0.75°。','中央秒轮轴','秒刻度','fourth minuteHand');
 describe('minuteHand','分针','Minute hand','把分针轮每小时一圈的运动显示在表盘上。','与时针共用一条中心线，套管独立转动。','分针轮套管','分刻度','cannon secondHand hourHand');
 describe('hourHand','时针','Hour hand','较短的蓝钢指针由时轮外管带动。','十二小时一圈。看它和分针的夹角，就能读出当前小时。','时轮套管','小时刻度','hourWheel minuteHand');
-describe('cannon','分针轮','Cannon pinion with driving wheel','这枚机芯从三轮分出一支，在表盘侧把动力送回中央分针。','下方大轮和上方小齿轴在走时时一起转动。拨针时允许摩擦配合处滑动，模型只演示走时。','三轮的 13 叶小齿轴','分针与跨轮','third minuteHand minuteWheel','33');
-describe('minuteWheel','跨轮','Minute wheel','把分针的运动传向时轮。大小两层齿数不同，形成减速。','36 齿轮接收动力，同轴 12 叶小齿轴反向驱动时轮。两次外啮合后，时分针同向。','分针轮的 16 叶小齿轴','64 齿时轮','cannon hourWheel','34');
+describe('cannonDrive','分针大轮','Driving wheel','三轮的小齿轴带动这只 78 齿轮，每小时转一圈。','走时时通过中心摩擦配合带动分针轮。拨针停秒后大轮停住，套管可相对它转动，不会倒推擒纵轮。','三轮的 13 叶小齿轴','分针轮的摩擦套管','third cannon minuteWheel','33');
+describe('cannon','分针轮','Cannon pinion','套管上端安装分针，根部的 16 叶小齿轴与跨轮啮合。','走时由分针大轮带动。拨针时由跨轮反过来驱动，摩擦配合处滑动，秒轮保持不动。','分针大轮或跨轮','分针与跨轮','cannonDrive minuteHand minuteWheel hourWheel','33');
+describe('minuteWheel','跨轮','Minute wheel','两层齿数不同，连接分针轮与时轮。','走时时，36 齿轮由分针轮带动。表冠拉到第 2 档，拨针轮改为驱动这层齿。两种情况下，12 叶小齿轴都带动时轮。','分针轮或拨针轮','分针轮和 64 齿时轮','cannon hourWheel settingWheel','34');
 describe('hourWheel','时轮','Hour wheel','中央最外层的套管装时针。它也为日期机构提供慢速输入。','时针每走一圈，分针恰好走十二圈。','跨轮的小齿轴','时针与日历传动','minuteWheel hourHand dateRelay','37');
-describe('dateRelay','日历传动小轮','Date transfer wheel','为日期机构传递时轮的转动。这里将同轴传动和校日功能简化为一组齿轮。','配比按一天换日一次推算，未模拟快调与弹簧释放细节。','时轮','日历拨动轮','hourWheel calendar','示意');
+describe('dateRelay','日历传动小轮','Date transfer wheel','将时轮的转动送给日历拨动轮。','走时和拨针时都跟着时轮转。第 1 档快调不走这条路径，而由校日轮直接拨动日期环。','时轮','日历拨动轮','hourWheel calendar dateCorrector','示意');
 describe('calendar','日历拨动轮','Date driving wheel','蓝色拨指每昼夜经过日期环的内齿一次。','轮子一天转一圈。蓝色拨指碰到内齿后暂时弯让，临近午夜推动日期环。模型将换日过程安排在午夜前的最后一分钟。','日历传动小轮','日期环','dateRelay dateRing','38');
-describe('dateRing','日期环','Date indicator','印有 31 个数字的环。表盘的小窗每次只露出其中一个。','每换日跳过一格。机械日历不识别月份长短。','日历拨动轮','表盘日期窗','calendar datePlate dial','36');
+describe('dateRing','日期环','Date indicator','内缘有 31 个齿，表盘日期窗每次只露出一个数字。','午夜由日历拨动轮推进，快调时由校日轮推进。机械日历不识别月份长短。','日历拨动轮或校日轮','表盘日期窗','calendar dateCorrector datePlate dial','36');
 describe('datePlate','日历固定件','Calendar retainers','压住拨针和日历轮系的固定件，限制轴向窜动。','固定在表盘下。教学模型把几片盖板合并显示。','安装预紧力','日历与拨针机构','calendar hourWheel dateRing plate','39–41');
-describe('crown','表冠','Winding crown','手指与机芯的接口。转动它可以给自动机械表补充能量。','使用下方上弦工具，可以让表冠手动转一圈。拔档与校时结构作了简化。','手指转动','柄轴','stem middle');
-describe('stem','柄轴','Winding stem','柄轴穿过立轮的圆孔，靠内端的方轴带动离合轮。','抽出表冠时，柄轴沿原路退出，离合轮和立轮留在机芯内。','表冠','离合轮','crown slidingPinion windingPinion setting','4');
-describe('slidingPinion','离合轮','Sliding pinion','方孔套在柄轴的方轴上，既能随轴转动，又能沿轴滑动。','上弦档时，离合杆把它推向立轮，两者的端面斜齿接合。模型未展开校时档。','柄轴的方轴','立轮','stem windingPinion setting','2');
+describe('crown','表冠','Winding crown','压到底上弦，拉出一档快调日期，再拉一档停秒拨针。','用下方档位按钮拉出或推回表冠。旋转时，柄轴通过方轴驱动离合轮。拨针后推回 0 档即可继续走时。','手指的推拉与旋转','柄轴','stem setting slidingPinion');
+describe('stem','柄轴','Winding stem','圆柱段穿过立轮，内端方轴驱动离合轮，外段环槽带动拉档。','拉表冠时，柄轴向外，离合轮反而被拨向机芯中心。拆表时先解除拉档销的限位，才可抽出整根柄轴。','表冠','拉档和离合轮','crown slidingPinion windingPinion setting','4');
+describe('slidingPinion','离合轮','Sliding pinion','方孔套在柄轴上，可随轴转动，也可沿轴滑动。离合杆的叉头卡在腰槽里。','上弦时外端斜齿带动立轮，反转时沿斜面退让。柄轴拉出后斜齿分开，内端齿接入拨针轮。','柄轴方轴与离合杆','立轮或拨针轮','stem windingPinion yoke settingWheel','2');
 describe('windingPinion','立轮','Winding pinion','立轮空套在柄轴的圆柱段上，靠端面斜齿从离合轮取得转矩。','上弦时与离合轮同转。外缘 10 个齿依次推过冠轮的长齿，改变转动轴线。','离合轮','冠轮','slidingPinion stem crownWheel','3');
-describe('setting','上弦拨针定位件','Keyless work','离合杆伸进离合轮的环槽，控制它在柄轴上的位置。','上弦时负责定位。停秒杆、拨针档位和快调日历未展开。','柄轴位置','选择上弦或拨针路径','stem slidingPinion plate','5–8');
+describe('setting','拉档 · 上弦拨针定位','Setting lever','一端的销钉扣在柄轴环槽里。拉出或推回表冠，拉档就绕固定支点摆动。','观察曲槽如何带动离合杆。另一枚定位销越过簧片的两个凸峰，依次落入上弦、快调和拨针三个凹位。','柄轴环槽','离合杆和定位簧','stem yoke jumper keySeat','6');
+describe('yoke','离合杆','Yoke','叉头伸入离合轮腰槽，另一端受拉档曲槽引导。','柄轴向外拉时，离合杆绕轴转动，把离合轮向内推。上弦反转时，曲槽留出的游隙允许叉头跟随斜齿退让。','拉档曲槽','离合轮的轴向位移','setting slidingPinion jumper keySeat','7');
+describe('jumper','拉档定位簧','Setting lever jumper','弹性定位片用三个凹位保持表冠的三个档位。','换挡时，拉档销压下定位片，滑过峰顶后落入下一道凹位。观察簧片弯曲，而固定端保持不动。','拉档定位销','档位保持和回弹','setting yoke keySeat','8');
+describe('keySeat','拨针支座与回位簧','Keyless supports','集合拉档、离合杆、停秒杆的支点与拨针轮托架的导柱。','支点固定在主夹板上。两枚导柱穿过托架长孔，托架移动时下方回位簧随之弯曲。','主夹板','支承与导向','plate setting yoke jumper stopLever correctorLever','示意');
+describe('correctorLever','校正杆与拨针轮托架','Corrector carrier','在第 1、2 档之间移动拨针轮，选择校日轮或跨轮。','模型用双导柱和长孔示意选轮过程。拨针轮先离开一侧齿槽，经过空挡，再与另一侧接合。','离合轮与拨杆销','拨针轮的位置','keySeat stopLever settingWheel dateCorrector','5');
+describe('settingWheel','拨针轮','Setting wheel','同轴的两层齿轮把柄轴转动传到表盘一侧。','上层与离合轮内端齿交叉啮合。下层随托架移动，第 1 档带校日轮，第 2 档带跨轮。','离合轮的 8 个内端齿','校日轮或跨轮','slidingPinion correctorLever dateCorrector minuteWheel','32');
+describe('dateCorrector','校日轮','Date corrector','第 1 档快调时，校日轮的拨指直接推进日期环。','校日轮每转一圈推进一格，不改变时分针。为避免与夜间换日机构争齿，模型在 20:00 至次日 03:00 禁用快调。','拨针轮','日期环内齿','settingWheel dateRing calendar','35');
+describe('stopLever','停秒杆','Stop lever','拉出第二档时，杆端抵住摆轮外缘，摆轮不再摆动。','摆轮停下，擒纵轮和秒轮也随之停止。推回表冠，制动端离开轮缘，走时从刚才的秒位继续。','离合轮腰槽','摆轮轮缘','slidingPinion balance correctorLever keySeat','15');
 describe('crownWheel','冠轮','Crown wheel','立轮每转过一齿，冠轮就转过一个长齿，带动棘轮走过两个齿距。','手动上弦时，冠轮驱动棘轮。自动上弦时，冠轮稍稍让位，不反拖表冠。齿形和让位量为教学示意。','立轮','棘轮','windingPinion ratchet click','19');
-describe('click','止逆爪与簧','Click and spring','止逆爪位于冠轮一侧，借冠轮与棘轮的配合阻止主发条倒推上弦轮系。','手动上弦时允许冠轮正转，松手后阻止它回转。弹簧和爪尖只示意位置，不求解逐齿接触。','冠轮的反向力','条盒夹板承受反力','crownWheel ratchet barrelBridge','17–18');
+describe('click','止逆爪','Click','这枚机芯的爪尖在冠轮一侧，通过冠轮与棘轮的啮合限制发条轴倒转。','正转时冠轮长齿顶起爪尖，越过齿顶后止逆簧把它压回齿间。反转表冠时，离合轮退让，立轮和棘轮不跟着倒转。','冠轮齿面与簧力','阻止冠轮回退','crownWheel clickSpring clickPost ratchet','17');
+describe('clickSpring','止逆簧','Click spring','一端固定在支座上，自由端贴着爪尾。','爪尖爬过齿顶，爪尾顶弯簧片。落齿时簧片回弹。选「上弦一齿」慢看这一来一回。','止逆爪尾端的位移','止逆爪回位','click clickPost barrelBridge','18');
+describe('clickPost','止逆爪轴与压片','Click pivot and keeper','固定止逆爪的支点，限制冠轮沿轴向抬起。止逆簧另有固定螺钉。','上弦时支点不动，爪身绕轴摆动，簧片自由端弯曲。','条盒夹板','定位与承力','click clickSpring crownWheel barrelBridge','示意');
 describe('pivotScrew','自动陀中心螺钉','Rotor screw','将轴承内圈固定在自动上弦框架中央。','留在固定端，自动陀围绕它转动。拆下自动陀前先松开它。','螺纹预紧力','轴承内圈','rotor bearing autoUpper','906');
 describe('rotor','自动陀','Oscillating weight','外缘较重，重心偏离转轴。手腕变向时，它借惯性和重力相对机芯转动。','启动模拟佩戴，或轻摇腕表。停止输入后，摆动会因阻力逐渐减弱。','手腕运动与重力','轴承外圈与驱动齿圈','bearing pivotScrew autoA autoB','31');
 describe('bearing','自动陀轴承','Ball bearing','内圈固定，外圈与偏心自动陀一起转动。中间的滚珠减小摩擦。','下面的齿圈带动两只换向轮。五颗滚珠一边自转，一边绕中心轴公转。外圈走一圈时，保持架在这个示意模型中约走 0.56 圈。','自动陀','两只换向轮的上层','rotor pivotScrew autoA autoB','31');
@@ -7314,13 +7687,13 @@ for(let i of [0,1]){
 }
 describe('reduction','减速轮','Reduction wheel','降低自动陀传来的转速，换取更大的上弦转矩。','大轮被前级小齿轴驱动，同轴小齿轴再把转动传给下一只大轮。','主换向轮输出端','棘轮驱动轮','outA driver','29');
 describe('driver','棘轮驱动轮','Ratchet wheel driving wheel','把自动上弦组件的单向输出接到发条轴。','小齿轴位于棘轮的工作高度。自动陀停止后，轮组不再主动上弦。','减速轮小齿轴','条盒上方的棘轮','reduction ratchet','26');
-describe('ratchet','棘轮','Ratchet wheel','也叫大钢轮。方孔与发条轴锁在一起，手动、自动两路上弦都在这里汇合。','上弦时转动，停止上弦后由止逆爪保持位置。发条盒外壳仍能缓慢走动。','棘轮驱动轮或冠轮','发条轴','driver crownWheel click arbor','20');
+describe('ratchet','棘轮','Ratchet wheel','也叫大钢轮。方孔与发条轴锁在一起，手动、自动两路上弦都在这里汇合。','上弦时转动，停止上弦后由冠轮一侧的止逆爪间接限位。发条盒外壳仍能缓慢走动。','棘轮驱动轮或冠轮','发条轴','driver crownWheel click arbor','20');
 describe('arbor','发条轴','Barrel arbor','主发条的内端钩在这里。固定内端后，发条的回弹力就能推动外面的条盒。','上弦时发条轴转动。静置走时，止逆机构限制它倒转。','棘轮方孔','主发条内端','ratchet mainspring barrel','14');
 describe('mainspring','主发条','Mainspring','一根卷在圆盒中的长钢带。卷紧时储存弹性势能，松开时通过外端带动条盒。','内端连着发条轴，外端的滑动副发条压在盒壁上。满弦时外端可以受控滑移。储能与带形的映射为教学近似。','发条轴卷紧钢带','发条盒内壁','arbor barrel barrelLid','14');
 describe('barrel','发条盒与条盒轮','Barrel and drum','条盒把被卷紧的主发条包在里面，外圈 101 个齿承担走时动力输出。','走时期间，整个外壳缓慢转动，约 5 小时 52 分钟转一圈。它和发条轴并不总是一起转。','主发条外端','中间轮的 17 叶小齿轴','mainspring arbor intermediate barrelLid','14');
 describe('barrelLid','条盒盖','Barrel cover','限制钢带上下窜动，让主发条保持在同一平面内。','扣在条盒筒上，随条盒轮一起转动。','发条盒外壳','保护主发条','mainspring barrel arbor','14');
 describe('intermediate','中间轮','Intermediate wheel','承担传统中心轮的传动任务。但这枚机芯把它放在一侧，中央留给直接驱动秒针的秒轮。','小齿轴接受条盒驱动，77 齿大轮再推动三轮。它约 59 分 14 秒转一圈，分针另有精确的一小时传动。','条盒轮','三轮小齿轴','barrel third trainBridge','10');
-describe('third','三轮','Third wheel','动力在这里分支。上方的大轮驱动秒轮，表盘一侧的小齿轴驱动分针轮。','每 10 分钟转一圈。90 齿大轮驱动 9 叶秒轮轴，使秒轮快十倍。','中间轮','秒轮与分针轮','intermediate fourth cannon trainBridge','11');
+describe('third','三轮','Third wheel','动力在这里分支。上方的大轮驱动秒轮，表盘一侧的小齿轴驱动分针大轮。','每 10 分钟转一圈。90 齿大轮驱动 9 叶秒轮轴，使秒轮快十倍。','中间轮','秒轮与分针大轮','intermediate fourth cannonDrive trainBridge','11');
 describe('fourth','中央秒轮','Fourth wheel','ETA 零件表称它为秒轮。细长的中心轴穿过时轮、分针轮，直接带动秒针。','一分钟一圈。大轮同时向擒纵轮送力，受擒纵机构约束，每秒分八小步前进。','三轮','秒针与擒纵轮','third secondHand escape trainBridge','12');
 describe('escape','擒纵轮','Escape wheel','轮系的最后一个轮子。带有冲面的轮齿与两块叉瓦配合，把持续的转矩分成短促的冲量。','20 个齿，每次解锁平均前进半齿，即 9°。每秒八次放行，五秒转一圈。','秒轮的 108 齿大轮','两侧叉瓦交替受力','fourth lever pallets','9');
 describe('lever','擒纵叉','Pallet fork','它连接擒纵轮和摆轮。叉口与圆盘钉短暂接触，叉身另一端带着两块叉瓦。','圆盘钉进入叉口并拨叉解锁。轮齿推动叉瓦，叉口把冲量送回圆盘钉。随后另一块叉瓦锁住下一齿。','圆盘钉解锁、轮齿传力','经圆盘钉回送冲量','pallets escape jewel roller palletBridge','21');
@@ -7334,7 +7707,7 @@ describe('stud','游丝外桩','Hairspring stud','固定游丝外端。对照内
 describe('regulator','快慢针与外桩座','Regulator and stud support','两只限位钉从两侧夹住游丝外圈附近，调节作用长度就能微调走时。','正常走时保持设定位置。微调、偏摆和限位间隙只作结构示意。','调校位置','影响游丝有效长度','balanceBridge hair stud','24');
 describe('plate','主夹板','Mainplate','机芯的底座。轴孔的位置确定每一对轮子的中心距，两侧分别安装显示机构和走时机构。','主夹板固定。红宝石轴承在微小接触面上支承轴榫，并帮助保持润滑。','机芯安装面','各轮下轴榫','trainBridge barrelBridge palletBridge balanceBridge','1');
 for(let [id,cn,en,neighbors,role,ref] of [
- ['barrelBridge','条盒夹板','Barrel bridge','barrel arbor ratchet crownWheel','支承发条轴，并为上弦钢轮和止逆件提供安装面。','16'],
+ ['barrelBridge','条盒夹板','Barrel bridge','barrel arbor ratchet crownWheel clickPost clickSpring','支承发条轴，并为上弦钢轮和止逆件提供安装面。','16'],
  ['trainBridge','轮系夹板','Train wheel bridge','intermediate third fourth escape','根据四根轴的孔位保持齿轮中心距。竖起观察，可以看到大小齿轮工作在不同高度。','13'],
  ['palletBridge','擒纵叉夹板','Pallet bridge','lever pallets plate','用夹板上的小宝石孔支承叉轴上端，把叉身限制在正确的高度。','22'],
  ['balanceBridge','摆夹板','Balance cock','balance stud regulator hair','一端固定在主夹板上，另一端悬在摆轮中央。圆形防震器支承细小的摆轴，外桩座固定游丝外端。','24']
@@ -7347,9 +7720,11 @@ const partGroups=Object.fromEntries(directory.flatMap((d,i)=>d.keys.map(k=>[k,i]
 const coreChain='barrel arbor mainspring intermediate third fourth escape lever pallets jewel roller balance hair collet stud';
 const escapementChain='escape lever pallets jewel roller balance hair collet stud';
 const autoChain='bearing rotor pivotScrew autoA autoB outA outB reduction driver ratchet arbor barrel mainspring';
-const minuteBranch='third fourth cannon minuteWheel hourWheel minuteHand hourHand secondHand';
+const minuteBranch='third fourth cannonDrive cannon minuteWheel hourWheel minuteHand hourHand secondHand';
 const annotations={
  stem:'柄轴',slidingPinion:'离合轮',windingPinion:'立轮',crownWheel:'冠轮',
+ setting:'拉档',yoke:'离合杆',jumper:'拉档定位簧',stopLever:'停秒杆',correctorLever:'拨针轮托架',settingWheel:'拨针轮',dateCorrector:'校日轮',
+ click:'止逆爪',clickSpring:'止逆簧',clickPost:'压片与爪轴',cannonDrive:'分针大轮',
  rotor:'自动陀',bearing:'轴承齿圈',autoA:'主换向轮',autoB:'辅助换向轮',ratchet:'棘轮',driver:'棘轮驱动轮',reduction:'减速轮',
  barrel:'条盒轮',arbor:'发条轴',mainspring:'主发条',intermediate:'中间轮',third:'三轮',fourth:'中央秒轮',escape:'擒纵轮',
  lever:'擒纵叉',pallets:'叉瓦',balance:'摆轮',hair:'游丝',roller:'双圆盘',jewel:'圆盘钉',stud:'固定外桩',collet:'内桩',regulator:'外桩座',
@@ -7359,10 +7734,13 @@ const annotations={
 };
 const pinByView={
  manual:'crown windingPinion stem crownWheel ratchet',mesh:'windingPinion crownWheel slidingPinion stem',
+ keyless:'setting jumper yoke slidingPinion stem settingWheel',pawl:'click clickSpring crownWheel clickPost',
+ settingTrain:'settingWheel minuteWheel slidingPinion correctorLever cannon',quickDate:'dateCorrector dateRing settingWheel minuteWheel',
+ brake:'stopLever balance slidingPinion',crownFace:'crown minuteHand hourHand secondHand',
  full:'dial crown',face:'secondHand minuteHand hourHand',transparent:'balance rotor crown',movement:'rotor balanceBridge ratchet',
  inside:'barrel intermediate third fourth escape balance',explosion:'dial plate trainBridge rotor back',auto:'bearing autoA autoB reduction driver ratchet',
  race:'bearing pivotScrew autoA autoB',spring:'arbor mainspring barrel',train:'barrel intermediate third fourth escape',escapement:'escape lever balance hair',
- staff:'lever jewel roller',contact:'escape pallets lever jewel',fork:'jewel lever roller',hair:'balance stud hair collet',works:'cannon minuteWheel hourWheel third',
+ staff:'lever jewel roller',contact:'escape pallets lever jewel',fork:'jewel lever roller',hair:'balance stud hair collet',works:'cannonDrive minuteWheel hourWheel third',
  hands:'secondHand minuteHand hourHand',atlas:'dateRing hourWheel minuteWheel'
 };
 const tracing=[
@@ -7374,7 +7752,7 @@ const tracing=[
  ['轮齿为什么会停住','擒纵调速','红宝石叉瓦挡住轮齿，整个轮系随之等待。摆轮经过中点，圆盘钉拨动擒纵叉，齿尖才从锁面脱开。','每次放行平均前进半个齿距，也就是 9°。','contact','escape pallets','escape lever pallets',.03125,'beat'],
  ['叉口只接触一瞬','擒纵调速','翻到圆盘下方。红色圆盘钉先进入叉口并解锁。轮齿随即推动叉瓦，擒纵叉把冲量送回圆盘钉，然后双方分离。','保险针在更低一层。小圆盘的月牙缺口正好让它通过。','fork','jewel lever','jewel lever roller',.03125,'beat'],
  ['摆轮和游丝定拍','擒纵调速','惯性让摆轮越过中心，游丝把它拉回来。每往复一次，圆盘钉两次经过叉口，下一块叉瓦接替锁定。','每秒 4 个完整周期，形成每秒 8 次放行。','hair','balance hair','collet stud hair balance',.125,'wave'],
- ['回到三轮的另一支','指针显示','三轮的 13 叶小齿轴带动 78 齿分针轮。分针轮每小时一圈，再经过跨轮减速，让时轮每十二小时转一圈。','两次减速相乘为 36 ÷ 16 × 64 ÷ 12 ＝ 12。','works','cannon minuteWheel hourWheel','third cannon minuteWheel hourWheel',60],
+ ['回到三轮的另一支','指针显示','三轮的 13 叶小齿轴带动 78 齿分针大轮。摩擦配合带动分针轮每小时转一圈，再经过跨轮减速，让时轮每十二小时转一圈。','两次减速相乘为 36 ÷ 16 × 64 ÷ 12 ＝ 12。','works','cannonDrive minuteWheel hourWheel','third cannonDrive cannon minuteWheel hourWheel',60],
  ['把节拍读成时间','指针显示','秒针由秒轮直接带动，时针和分针来自三轮的显示分支。擒纵机构控制整条轮系的节拍，这三根针就能一起走准。','现在恢复正常速度，看红色秒针一秒走过多少小步。','hands','secondHand minuteHand hourHand','secondHand hourHand minuteHand',1]
 ];
 const windGuide=[
@@ -7478,7 +7856,8 @@ const drawerKey=k=>k==='trays'?'分步拆解':k==='trace'?'动力追踪':k==='le
 const tempoName=v=>({.001953125:'1/512×',.015625:'1/64×',.03125:'1/32×',.0625:'1/16×',.125:'1/8×',.25:'1/4×',.375:'3/8×',.5:'1/2×'}[v]||v+'×');
 const tempos=[.03125,.125,.25,.5,1,3,15,60,300];
 const letterKeys=['full','transparent','movement','inside','explosion'];
-const localViews=['manual','mesh','auto','race','spring','train','escapement','contact','fork','hair','works'];
+const crownViews=['keyless','settingTrain','quickDate','brake','crownFace'];
+const localViews=['keyless','pawl','manual','mesh','settingTrain','quickDate','brake','auto','race','spring','train','escapement','contact','fork','hair','works'];
 const isGuided=k=>k==='trace'||k==='learn';
 const panelToggle=(id,state)=>$(id).hidden=!state;
 const writeText=(id,t)=>{const e=$(id);if(e&&e.textContent!==String(t))e.textContent=t};
@@ -7569,7 +7948,6 @@ class Session{
   this.autoTime=0;this.s.section='off';
   if(this.chapter==='trays'){
    this.m.linked=this.page<2;
-   if(this.page>=3)this.m.manual=0;
    this.a.show(disassemblyPlan(this.page,this.s))
   }else{
    const plan=guidePlan(this.steps[this.page],this.s),m=this.m;
@@ -7585,6 +7963,8 @@ class Session{
   this.refresh()
  }
  changeView(name){
+  const target={settingTrain:2,quickDate:1,brake:2}[name];
+  if(target&&this.m.notch!==target&&this.m.position&&this.m.manual){this.notify('请等表冠转完再换挡');return}
   this.dialStudy.stop();
   this.leaveScope();
   if(this.guide)this.exitLesson();
@@ -7598,7 +7978,12 @@ class Session{
   if(name==='contact'||name==='fork'){
    if(this.m.speed>.125)this.m.speed=.03125
   }
-  if(name==='mesh'&&this.m.speed>.25)this.m.speed=.25;
+  if(name==='mesh'||name==='pawl')this.m.speed=min(this.m.speed,.25);
+  if(crownViews.includes(name)){
+   this.m.stemOut=false;
+   if(this.m.speed>1||this.m.speed<.25)this.m.speed=.5;
+   if(target&&this.m.notch!==target)this.m.selectCrown(target)
+  }
   if((name==='auto'||name==='race')&&!this.m.wear&&this.m.play)this.m.shake();
   this.refresh()
  }
@@ -7655,7 +8040,8 @@ class Session{
     let g=partGroups[id],names=['hero','front','transparent','movement','inside','inside','lever','movement','movement'];
     let q=names[g];if(q==='transparent')q='back';
     if(id==='back'||id==='backGlass')q='back';
-    if(['hourWheel','minuteWheel','dateRing','datePlate','cannon','dateRelay','calendar'].includes(id))q='front';
+    if(['hourWheel','minuteWheel','dateRing','datePlate','cannonDrive','cannon','dateRelay','calendar'].includes(id))q='front';
+    if(partGroups[id]===2)q=VIEW[this.choosePart(id)][1];
     if(id==='crown'||id==='stem')q='watchSide';
     if(id==='windingPinion'||id==='slidingPinion')q=VIEW.mesh[1];
     if(id==='jewel'||id==='roller')q='underside';
@@ -7691,6 +8077,16 @@ class Session{
   if(n==='change'){this.dirty=true;return}
   if(n==='touch'){this.closePopup();this.running=false;this.updateRun();return}
   if(n==='canWind')return ['auto','race'].includes(this.a.mode)&&m.linked;
+  if(n==='canSet')return ['keyless','crownFace'].includes(this.a.mode)&&!this.panel&&!this.leftOpen&&!m.shifting&&!m.stemOut;
+  if(n==='notch')return m.notch;
+  if(n==='pull'&&p!==m.notch)this.runAction('notch',p);
+  if(n==='correct'){
+   if(p)this.runAction('quickSet');else this.notify('反向不校日，请往另一侧转动')
+  }
+  if(n==='twist'&&!m.shifting&&!m.stemOut){
+   if(m.hacked)this.runAction('adjust',p);
+   else if(!m.position){m.manual-=p/30;m.play=true}
+  }
   if(n==='hubDrag')return this.a.mode==='race'&&m.linked;
   if(n==='windStart'){m.dragging=true;m.omega=0;m.direction=0}
   if(n==='wind'){const prev=this.sound.live?beforeTurn(m):null;m.spin(p);m.omega=p*13;m.evaluate();this.sound.drag(prev);this.dirty=true;if(!m.play)this.live()}
@@ -7704,7 +8100,7 @@ class Session{
   const isMobile=handheld(),short=innerHeight<720;
   const hasRail=!right&&this.chapter==='explore'&&!this.directory;
   const d=this.a.mode==='explosion';
-  const local=localViews.includes(this.a.mode);
+  const bench=crownViews.includes(this.a.mode),local=bench||localViews.includes(this.a.mode);
   const isolated=this.a.custom;
   const headNote=!this.guide&&(local||isolated||this.s.section!=='off'||this.focusMode);
   const group=left||right;
@@ -7713,8 +8109,10 @@ class Session{
   panelToggle('modes',hasRail&&!isMobile);
   panelToggle('mobileTools',isMobile&&!left&&!right);
   const note=this.chapter==='trays'?(this.page>6?'教学拆解 · 虚拟支承':'沿原装配轴分离'):d?'轴向分层 · 表带已收起':this.m.fault!=='none'?modesOfFailure[this.m.fault][0]:this.a.mode==='race'&&!isolated?'蓝点标记滚珠自转 · 示意':['contact','fork','staff','hair'].includes(this.a.mode)?'擒纵特写 · 接触示意':null;
-  panelToggle('simulationNote',!!note&&!isMobile);
-  if(note)$('simulationNote').innerHTML='<b></b>'+note;
+  const gripHint=!group&&!isolated&&s.w>=980&&['crownFace','keyless'].includes(this.a.mode)?
+   '拖动'+(this.a.mode==='keyless'?'柄轴':'表冠')+' · 沿轴换挡，横向转动':'';
+  panelToggle('simulationNote',!!(note||gripHint)&&!isMobile);
+  if(note||gripHint)$('simulationNote').innerHTML='<b></b>'+(note||gripHint);
   panelToggle('modeBar',!right&&(!isMobile||!home&&!left));
   panelToggle('left',left);panelToggle('right',right);
   panelToggle('treeTab',!left&&!home&&!this.guide&&!this.directory&&!right);
@@ -7731,8 +8129,8 @@ class Session{
    let title=this.s.section!=='off'?'剖面观察':this.a.only?.length===1?'单件 · '+labelFor(this.a.only[0]):isolated?'自选 · '+this.a.ids.size+' 件':this.plan.title;
    $('where').innerHTML=button(this.s.section!=='off'?'cutOff':isolated?'reveal':this.focusMode?'fit':'backView','',ico('left',15)+title,'soft')
   }
-  const tools=(!this.guide&&!right&&['contact','fork','spring','auto','race','manual','mesh','explosion'].includes(this.a.mode))||this.s.section!=='off';
-  const handTools=['manual','mesh'].includes(this.a.mode)&&!left&&this.s.section==='off';
+  const handTools=(bench||['manual','mesh','pawl'].includes(this.a.mode))&&!left&&this.s.section==='off';
+  const tools=(!this.guide&&!right&&(handTools||['contact','fork','spring','auto','race','explosion'].includes(this.a.mode)))||this.s.section!=='off';
   panelToggle('hotControl',!!tools&&(!isMobile||handTools));
   panelToggle('legend',this.a.educational&&!left&&!right&&!isMobile&&!tools);
   if(!home&&!left&&!right&&!this.guide&&this.a.educational)
@@ -7744,9 +8142,9 @@ class Session{
   extra+=detail.edge;
   const coreWidth=this.a.mode==='inside'&&!this.a.selected&&!isolated?1.58:this.optics.open?1.49:1;
   if(isMobile){
-   this.cam.viewport(4,4,home?28:this.optics.open?detail.head:54,home?172:left||right?s.h*.51:this.dialStudy.inline||handTools?119:79,coreWidth)
+   this.cam.viewport(4,4,home?28:this.optics.open?detail.head:54,home?172:left||right?s.h*.51:bench&&handTools?183:this.dialStudy.inline||handTools?119:79,coreWidth)
   }else if(home)this.cam.viewport(side,extra,0,0);
-  else this.cam.viewport(side,extra,top,this.dialStudy.inline?115:tools?107:short?56:73,coreWidth);
+  else this.cam.viewport(side,extra,top,bench&&handTools&&!right?194:this.dialStudy.inline?115:tools?107:short?56:73,coreWidth);
   if(d)this.cam.wanted=this.a.explosionSize();
   $('arena').style.setProperty('--lens',(this.cam.gx*100)+'%');
   $('arena').classList.toggle('has-right',right);
@@ -7757,6 +8155,11 @@ class Session{
   this.dirty=true
  }
  refresh(){
+  // View changes, directory jumps and the disassembly slider all pass here.
+  const m=this.m;
+  if(!crownViews.includes(this.a.mode)&&(m.notch||m.position))m.selectCrown(0,true);
+  m.stemOut=this.a.mode==='explosion'||this.a.mode==='tray'&&this.page>=3;
+  if(m.stemOut)m.manual=0;
   activeBtn('chapter',this.chapter);activeBtn('view',this.a.mode);
   activeBtn('style',this.a.educational?'edu':'true');activeBtn('panel',this.panel);
   this.renderPanels();this.layout();this.tagLayer?.prepare();this.live();
@@ -7799,10 +8202,14 @@ function renderTreeContent(app){
 const gearMeta={
  barrel:['101','101 → 17 · 中间轮'],
  intermediate:['77 / 17','77 → 13 · 三轮'],
- third:['90 / 13','90 → 9 · 秒轮<br>13 → 78 · 分针轮'],
+ third:['90 / 13','90 → 9 · 秒轮<br>13 → 78 · 分针大轮'],
  fourth:['108 / 9','108 → 9 · 擒纵轮'],
  escape:['20 / 9','每次放行 ½ 齿'],
- cannon:['78 / 16','16 → 36 · 跨轮'],
+ cannonDrive:['78','摩擦配合 → 分针轮'],
+ cannon:['16','16 ↔ 36 · 跨轮'],
+ slidingPinion:['8 + 8','端面斜齿 → 立轮<br>内端齿 → 拨针轮',true],
+ settingWheel:['10 / 10','10 → 10 · 校日轮<br>10 → 36 · 跨轮',true],
+ dateCorrector:['10','每圈推进日期环一格',true],
  minuteWheel:['36 / 12','12 → 64 · 时轮'],
  hourWheel:['64','每 12 小时一圈'],
  calendar:['约 64','每 24 小时一圈',true],
@@ -7822,15 +8229,25 @@ const gearMeta={
 };
 function rotationRate(m,k){
  const display={hourHand:43200,minuteHand:3600,secondHand:60};
- let available=m.active,period0=display[k]||period[k];
+ const spindle=m.play&&!m.shifting&&!m.stemOut?Math.sign(m.manual)*60*keyless.speed:0;
+ const hand=m.position||m.freePlay?0:max(0,spindle);
+ const period0=display[k]||period[k];
+ const setting=-spindle*Selector.seconds/60,correcting=m.position===1?spindle*Selector.ratio:0;
+ if(keyless.axis.includes(k))return k==='windingPinion'?-hand:-spindle;
+ if(k==='settingWheel')return m.position?-spindle*Selector.ratio:0;
+ if(k==='dateCorrector')return correcting;
  if(period0){
+  if(m.hacked)return indicatedParts.includes(k)?60*setting/period0:0;
   if(m.fault==='disconnect'&&['barrel','intermediate'].includes(k)&&m.play&&m.reserve>0)return 60/period0*BARREL_PERIOD/3.6;
-  return available?60/period0*(m.frequency/4):0
+  return m.active?60/period0*(m.frequency/4):0
  }
- if(k==='dateRing')return available?600*(CalendarDrive.read(m.time+.05).ring-CalendarDrive.read(m.time-.05).ring)/TAU*m.frequency/4:0;
+ if(k==='dateRing'){
+  const rate=m.hacked?setting:m.active?m.frequency/4:0;
+  const {read,correction,spacing}=CalendarDrive,q=m.corrector;
+  const daily=rate?600*(read(m.time+.05).ring-read(m.time-.05).ring)/TAU*rate:0;
+  return daily+(correcting?correcting*spacing*(correction(q+.0001)-correction(q-.0001))/.0002:0)
+ }
  const v=m.play?m.omega*60/TAU:0,u=m.linked?v:0;
- const hand=m.manual&&m.play?60*keyless.speed:0;
- if(keyless.axis.includes(k))return -hand;
  const ratchet=-max(m.fault==='auto'?0:abs(u)*WIND_RATIO,m.pickup?0:hand*keyless.pitches/manualPair.teeth);
  if(k==='crownWheel'){
   // Differentiate the same oblique-guide correction used by evaluate().
@@ -7861,11 +8278,11 @@ function detailCard(app){
  '<div class="inout"><p><span>输入</span>'+t.from+'</p><p><span>输出</span>'+t.to+'</p></div>'+
  dataTitle('相连零件')+tagsFor(t.links)+'</div>';
  let mode=['back','hands','transparent','auto','spring','train','contact','hair','movement'][b];
- if(keyless.axis.includes(k)||k==='crownWheel')mode=app.choosePart(k);
+ if(b===2)mode=app.choosePart(k);
  if(k==='bearing')mode='race';
  if(k==='jewel'||k==='roller')mode='fork';
  if(k==='balance'||k==='hair')mode='hair';
- if(['cannon','minuteWheel','hourWheel'].includes(k))mode='works';
+ if(['cannonDrive','cannon','minuteWheel','hourWheel'].includes(k))mode='works';
  if(['dateRing','datePlate','calendar','dateRelay'].includes(k))mode='atlas';
  if(app.scopeBack&&!app.a.custom)return head+body+'<div class="sheet-base">'+button('closePanel','',ico('prev',15)+'返回擒纵慢镜','major fill')+'</div>';
  return head+body+'<div class="sheet-base">'+(app.a.only?button('reveal','',ico('prev')+'返回组合','major fill'):button(mode==='back'?'toCase':'view',mode,ico('search',17)+'观察'+(mode==='back'?'整表结构':VIEW[mode][0]),'glass-btn fill'))+'</div>'
@@ -7949,13 +8366,28 @@ function guidePanel(app){
   )+'</div>';
  return head+tabs+count+body+guideControls(app)
 }
+function crownBench(app){
+ const notch=app.m.notch,mode=app.a.mode;
+ const tabs=Selector.names.map((name,i)=>button('notch',i,i+' '+name,'mini'+(i===notch?' on':''))).join('');
+ const angles={keyless:'换挡',settingTrain:'拨针',quickDate:'校日',brake:'停秒',crownFace:'表盘',pawl:'止逆'};
+ const views=Object.entries(angles).map(([id,text])=>button('view',id,text,'mini'+(mode===id?' on':''),VIEW[id][0])).join('');
+ const actions=notch===2?[-60,-15,-1,1,15,60].map(t=>button('adjust',t,(t<0?'−':'+')+(abs(t)===60?'1时':abs(t)+'分'),'mini')).join(''):
+  notch===1?button('quickSet','','快调一天','mini')+'<span data-live="dateHelp"></span>':
+  button('manual','','上弦一圈','mini')+button('reverse','','反转空行','mini')+button('view','mesh','立轮与冠轮','mini');
+ return '<div class="crown-bench"><div class="notches" role="group" aria-label="表冠档位">'+tabs+'<output data-live="crownTime"></output></div>'+
+  '<div class="actuate">'+actions+'</div><div class="angles" role="group" aria-label="观察角度">'+views+'</div></div>'
+}
 function inlineControl(app){
  if(app.s.section!=='off')return '<span>剖切 · '+app.s.section.toUpperCase()+'</span><input type="range" min="-21" max="21" step=".05" value="'+app.s.sectionOffset+'" data-range="cut" aria-label="剖面位置">'+symbolBtn('cutOff','','close','关闭剖切');
  if(app.a.mode==='explosion')return '<span>层间距离</span><input type="range" min=".24" max="1.68" step=".01" value="'+app.explodeScale+'" data-range="spread" aria-label="层间距离">'+button('view','movement','合拢','mini');
  if(app.a.mode==='spring')return '<span>模拟储能</span><input type="range" min="0" max="100" step=".1" data-range="energy" aria-label="模拟储能"><output data-live="percent"></output>';
- if(app.a.mode==='manual'||app.a.mode==='mesh'){
-  const close=app.a.mode==='mesh';
-  return button('manual','',ico('crown',14)+'上弦一圈','mini')+button('view',close?'manual':'mesh',close?'上弦全景':'放大啮合处','mini')
+ if(crownViews.includes(app.a.mode))return crownBench(app);
+ if(['manual','mesh','pawl'].includes(app.a.mode)){
+  const close=app.a.mode==='mesh',pawl=app.a.mode==='pawl';
+  return '<div class="wind-actions">'+button('manual','',ico('crown',14)+'上弦一圈','mini')+
+   (pawl?button('manual','tooth','上弦一齿','mini')+button('reverse','','反转空行','mini'):
+    button('view',close?'manual':'mesh',close?'上弦全景':'放大啮合处','mini')+button('view','pawl','止逆爪与簧','mini'))+
+   button('view','keyless','表冠换挡','mini')+'</div>'
  }
  if(app.a.mode==='auto')return '<output data-live="wind"></output><span class="gain">已补充 <output data-live="harvest"></output></span>'+button('wear','','模拟佩戴','mini')+button('shake','','轻摇','mini')+button('view','race',ico('search',14)+'放大轴承','mini');
  if(app.a.mode==='race')return '<span>沿外圈拖动</span><output data-live="harvest"></output>'+button('wear','','模拟佩戴','mini')+button('shake','','轻摇','mini')+button('view','auto',ico('prev',14)+'上弦全景','mini');
@@ -8020,12 +8452,17 @@ const rangeValue=(el,v)=>{
  el.style.setProperty('--tick',n+'%')
 };
 Session.prototype.live=function(){
- const m=this.m,clock=timeText(m.reading),seconds=wrap(m.reading,60);
+ const m=this.m,seconds=wrap(m.runningTime,60),clock=timeText(m.reading).slice(0,6)+pad2(seconds);
+ $('timeline').disabled=m.hacked||m.shifting;
+ if(crownViews.includes(this.a.mode)){
+  for(let b of listOf('.notches button'))b.setAttribute('aria-pressed',String(+b.dataset.key===m.notch));
+  for(let b of listOf('.actuate button'))b.disabled=m.shifting||b.dataset.do==='quickSet'&&(!m.safeDate||!!m.manual)
+ }
  const state=m.status,button=$('play'),wear=$('wear');
  writeText('time',clock);writeText('speed',tempoName(m.speed));
  if($('status').dataset.status!==state){
   $('status').dataset.status=state;$('status').innerHTML='<b></b>'+state;
-  $('status').className=!m.play?'standby':m.fault!=='none'||!m.available?'problem':''
+  $('status').className=!m.play?'standby':!m.hacked&&(m.fault!=='none'||!m.available)?'problem':''
  }
  if(button.dataset.running!==String(m.play)){
   button.dataset.running=m.play;button.innerHTML=ico(m.play?'pause':'play');
@@ -8051,14 +8488,17 @@ Session.prototype.live=function(){
  writeText('reserveText',hoursText(m)+' · '+(m.energy*100).toFixed(1)+'%');
  if(this.a.selected){
   let r=rotationRate(m,this.a.selected),rpm=abs(r);
-  writeText('rpm',(!r?'0':rpm>=1?nz(rpm):+(rpm.toPrecision(3)))+' 转 / 分');
-  writeText('direction',r?(r>0?'逆时针':'顺时针'):'静止')
+  const shifting=m.shifting&&['slidingPinion','settingWheel'].includes(this.a.selected);
+  writeText('rpm',shifting?'换挡中':(!r?'0':rpm>=1?nz(rpm):+(rpm.toPrecision(3)))+' 转 / 分');
+  writeText('direction',shifting?'对齿':r?(r>0?'逆时针':'顺时针'):'静止')
  }
  for(let c of listOf('canvas#curve, canvas#scope'))renderScope(c,m);
  for(let el of listOf('[data-live]')){
   const label=el.dataset.live;
   let v=label==='phase'?(!m.frame.at?'短暂离齿':phaseTitles[m.frame.phase]+' · '+(m.frame.active?'下瓦':'上瓦')):
    label==='wind'?m.windStatus:label==='remaining'?durationText(Math.ceil(m.reserve)):label==='harvest'?gainText(m.harvest):label==='hz'?nz(m.frequency)+' Hz':
+   label==='crownTime'?(m.shifting?'换挡中…':pad2(m.day)+'日 '+clock):
+   label==='dateHelp'?(m.shifting?'拨针轮移向校日轮':m.manual?'校日轮正在拨动日期环':m.safeDate?'只动日期，时分针照常走':'20:00–03:00 暂停快调'):
    label==='rate'?(m.rate>0?'+':'')+m.rate+' 秒 / 日':
    label==='percent'?(m.energy*100).toFixed(2)+'%':label==='omega'?m.level.toFixed(2)+'×':
    label==='position'?this.s.sectionOffset.toFixed(2)+' mm':durationText(m.reserve);
@@ -8129,10 +8569,11 @@ Session.prototype.draw=function(t){
  this.advance(dt);this.sound.frame(listen,dt);
  const moving=this.rollCase(dt)||this.dirty||s.drawNeed||!cam.resting()||this.a.phase<1;
  const faceOnly=(this.a.mode==='full'||this.a.mode==='tray'&&this.page===0)&&!this.a.custom&&!this.a.educational&&s.section==='off'&&unitZ.clone().applyQuaternion(cam.q).z<-.19;
- const faceStep=m.frame.ticks!==this.oldBeat||m.manual>0||this.wasManual;
- const force=(!faceOnly&&m.play&&(m.available||m.wear||m.shakeT||m.manual||m.idle<3.11||abs(m.omega)>.01||m.fault==='disconnect'&&m.reserve>0));
+ const turning=!!(m.manual||m.shifting);
+ const faceStep=m.frame.ticks!==this.oldBeat||m.play&&(turning||this.wasManual);
+ const force=(!faceOnly&&m.play&&(m.available||m.wear||m.shakeT||!m.hacked&&m.idle<3.11||abs(m.omega)>.01||m.fault==='disconnect'&&m.reserve>0));
  if(moving||force||faceStep||this.plan.halo&&m.play){
-  this.oldBeat=m.frame.ticks;this.wasManual=m.manual>0;
+  this.oldBeat=m.frame.ticks;this.wasManual=turning;
   cam.sync(dt||.03);
   if(this.dialStudy.sync()){this.layout();this.tagLayer?.prepare()}
   this.a.engaged=((this.a.mode==='auto'||this.a.mode==='race')&&(this.experiment==='reverse'||!this.guide)&&!this.a.selected&&m.linked&&m.fault!=='auto'&&(m.play||m.dragging)&&m.direction)?(m.direction>0?'autoB':'autoA'):'';
@@ -8161,7 +8602,9 @@ function menuBody(app,key){
  if(key==='loupes')return popLine('micro','','擒纵慢镜')+localViews.map(k=>popLine('view',k,VIEW[k][0],k===app.a.mode)).join('');
  if(key==='speed')return '<div class="speed-options">'+tempos.map(v=>button('speed',v,tempoName(v),'pop-line'+(v===m.speed?' on':''))).join('')+'</div>';
  if(key==='wind')return '<div class="pop-section"><h3>上弦实验</h3>'+windTool()+'<div class="divider"></div><div class="toolrow"><span>佩戴强度</span><output data-live="omega"></output></div><input type="range" data-range="level" aria-label="佩戴强度" min=".25" max="2.5" step=".05">'+
-  '<div class="toolrow"><small>轻缓</small><small>剧烈</small></div>'+button('manual','',ico('crown',16)+'手动上弦一圈','little fill')+button('view','mesh',ico('search',16)+'查看立轮与冠轮','little fill')+button('route','wind',ico('wind',16)+'追踪自动上弦','major fill')+'</div>';
+  '<div class="toolrow"><small>轻缓</small><small>剧烈</small></div>'+button('manual','',ico('crown',16)+'手动上弦一圈','little fill')+
+  button('view','keyless',ico('clock',16)+'表冠换挡与调时','little fill')+button('view','pawl',ico('search',16)+'查看止逆爪与簧','little fill')+
+  button('view','mesh',ico('search',16)+'查看立轮与冠轮','little fill')+button('route','wind',ico('wind',16)+'追踪自动上弦','major fill')+'</div>';
  if(key==='energy')return '<div class="pop-section"><h3>动力储备 · 42 h</h3>'+reserveTool()+'<div class="toolrow"><span>剩余走时</span><output data-live="remaining"></output></div><p class="note">改变初始卷紧量，满弦后继续上弦会使外端滑动。这里按恒定功耗估算。</p>'+button('view','spring',ico('spiral')+'查看主发条','glass-btn fill')+'</div>';
  if(key==='cut')return '<div class="pop-section"><h3>剖面观察</h3><div class="toggle">'+['off','x','y','z'].map((k,i)=>button('cut',k,['关闭','X 轴','Y 轴','Z 轴'][i],app.s.section===k?'on':'')).join('')+'</div>'+
   (app.s.section!=='off'?'<div class="toolrow"><span>剖切位置</span><output data-live="position"></output></div><input type="range" min="-21" max="21" step=".05" data-range="cut" aria-label="剖切位置">':'')+
@@ -8200,17 +8643,19 @@ function sourceLedger(){
  return '<div class="article">'+
  '<p class="lead">机芯以 ETA 2824-2 为结构原型。表盘、表壳、皮带和 MÉRIDIEN 字样是为本展品独立设计的。</p>'+
  '<h3>规格与结构依据</h3><p>机芯直径 25.60 mm，厚度 4.60 mm，25 石，标称振频 28,800 次/时，典型动储 42 小时。依据技术图中各轴孔的相对位置重建轮系，用 25.60 mm 外径确定比例。</p>'+
- '<p>走时轮系按 101/17、77/13、90/9、108/9 配对。三轮同时驱动表盘侧分针轮，13/78、16/36、12/64 共同形成正确的读时比例。ETA 零件表把第 10 号称为中间轮，第 12 号称为秒轮。</p>'+
+ '<p>走时轮系按 101/17、77/13、90/9、108/9 配对。三轮同时驱动表盘侧分针大轮，13/78、16/36、12/64 共同形成正确的读时比例。ETA 零件表把第 10 号称为中间轮，第 12 号称为秒轮。</p>'+
  '<h3>如何理解这个模型</h3>'+
  '<p><b>实物模式</b>保留相对轴位和独立的齿轮工作高度。轮齿采用近似齿廓，轴径、层厚、倒角、螺钉、镂空、宝石与调校机构为示意。图中的组件数量与实物散件或宝石总数无对应关系。</p>'+
  '<p><b>教学模式</b>用色彩、标注和透明材质区分机构。拆解参考 ETA 的装配顺序，合并了紧固件、日历机构和若干装配步骤。各托层沿轴向展开，保留虚拟支承和节拍。实际维修须先释放储能。动画不能作为维修操作手册。</p>'+
  '<p><b>运动模拟</b>用摆轮相位和槽口接触约束控制放行，按固定齿数驱动指针。叉瓦与擒纵轮按锁面和冲面的几何接触求解。锁入深度、齿形、离齿行程、圆盘间隙、游丝变形、摆幅与能量损耗采用教学近似。双窗共用主视图中的零件，始终从夹板一侧垂直观察。没有求解润滑、弹性碰撞、轴榫摩擦或真实手腕加速度。</p>'+
- '<p><b>上弦与日期</b>用理想单向离合表示换向轮。五颗滚珠采用内圈固定、两侧无滑动的近似，滚道尺寸和保持架为示意，蓝点是观察标记。上弦齿数、日历传动和上弦效率按图估算。日历拨指的弹性让位以相对转角表示，定位簧的跳转以平滑曲线表示。换日预览临时演示 18 日到 19 日的过渡。主发条外端打滑用容量上限模拟。计时按恒定功耗估算，初始时间为演示时间。自动上弦补充量从复位或设置储能时开始累计，已扣除打滑部分。日差和故障为模拟设定，不代表厂方公差。</p>'+
+ '<p><b>表冠与止逆</b>拉档、离合杆和定位簧按同一段行程联动。拨针轮托架、滑动离合、止逆爪及簧片按几何约束示意，未求解实际的摩擦力、弹力或冲击。表冠转半圈对应拨针 15 分钟，20:00 至次日 03:00 禁用快调，均为本模型设定。</p>'+
+ '<p><b>上弦与日期</b>用理想单向离合表示换向轮。五颗滚珠采用内圈固定、两侧无滑动的近似，滚道尺寸和保持架为示意，蓝点是观察标记。上弦齿数、日历传动和上弦效率按图估算。日历拨指的弹性让位以相对转角表示，日期环的跳转以平滑曲线表示。换日预览临时演示 18 日到 19 日的过渡。主发条外端打滑用容量上限模拟。计时按恒定功耗估算，初始时间为演示时间。自动上弦补充量从复位或设置储能时开始累计，已扣除打滑部分。日差和故障为模拟设定，不代表厂方公差。</p>'+
  '<p><b>机芯声音</b>采用 Sound 生成的机械拟音，经过剪辑、滤波与电平调整。声音按模型中的接触、转角、打滑和跳日动作触发。正常速度下每秒 8 拍，慢镜将圆盘钉碰叉、传冲和落锁的声音分开。轻微的轮齿摩擦、打滑与换向声经过放大，快放省略过密的节拍。隐藏发声零件会同时关闭对应的声音，透明显示和表盘遮挡不影响播放。拆解时沿用教学机芯的虚拟支承。声音没有经过实表声压标定，不能用于校表或故障诊断。</p>'+
  '<h3>资料索引</h3>'+
  '<p class="note">网页和模型全部内嵌。仅在主动查看以下外部资料时才需要网络。</p>'+
  [
   ['https://portal.eta.ch/fr/technicaldocuments/index/pdf/id/1884/','ETA · 2824-2 技术通报','2022 年 10 月版，零件表见第 3–7 页，装配关系见第 8–19 页。'],
+  ['https://www.comptoir-nicois.com/medias/notices/eta_2824-2.pdf','ETA · 2824-2 装配图（2013 年版）','第 8、12、18 页：拉档与离合杆、止逆爪与冠轮、拨针与日历轮系。'],
   ['https://portal.eta.ch/de/2824-2-2824-2.html','ETA · 机芯参数','外径、厚度、振频和典型动力储备。'],
   ['https://opentimegrapher.org/calibres/eta/2824-2/','Open Timegrapher · 走时轮系','齿数与传动周期的交叉核查。'],
   ['https://www.awci.com/wp-content/uploads/2014/04/HT_May2014_Members_Only.pdf#page=15','AWCI · 瑞士杠杆擒纵动作','按图 1 至 5 区分锁定、解锁、传冲、离齿和落锁。'],
@@ -8229,10 +8674,12 @@ function networkMap(app){
  return '<div class="article map-page"><p class="lead">点选一个节点，在三维机芯中查看它和前后级的关系。</p>'+
   belt('01A  自动上弦 · 双向变单向',node('rotor','偏心重块','rust')+arrow()+'<div class="two-nodes">'+node('autoA','顺向接合','rust')+node('autoB','反向接合','rust')+'</div>'+arrow()+node('reduction','减速','rust')+arrow()+node('driver','驱动棘轮','rust')+arrow()+node('ratchet','发条轴','amber'))+
   belt('01B  手动上弦 · 从表冠到发条轴',node('crown','手动转入','rust')+arrow()+node('stem','方轴','rust')+arrow()+node('slidingPinion','端面斜齿','rust')+arrow()+node('windingPinion','10 齿','rust')+arrow()+node('crownWheel','26 长齿','rust')+arrow()+node('ratchet','63 齿','amber'))+
+  '<p class="footnote">'+button('mapPart','clickSpring','止逆簧','mini on')+'将'+button('mapPart','click','止逆爪','mini on')+'压向冠轮长齿，限制发条轴回退。</p>'+
   belt('02  储能与走时 · 轮齿啮合',node('mainspring','储存弹性能','amber')+arrow()+node('barrel','101 齿','amber')+arrow('101 / 17')+node('intermediate','77 / 17','amber')+arrow('77 / 13')+node('third','90 / 13','amber')+arrow('90 / 9')+node('fourth','108 / 9','amber'))+
   belt('03  调速支路 · 从秒轮出发',node('fourth','每分一圈','amber')+arrow('108 / 9')+node('escape','20 齿','red')+arrow('阻挡与传冲')+node('lever','双叉瓦','red')+arrow('间歇接触')+node('jewel','双圆盘','blue')+arrow('同轴')+node('balance','游丝定拍','blue'))+
   '<p class="footnote">摆轮经圆盘钉触发解锁，轮齿经叉瓦送回冲量。'+button('mapPart','hair','游丝','mini on')+'提供回复力矩。</p>'+
-  belt('04  显示支路 · 从三轮分出',node('third','分支起点','amber')+arrow('13 / 78')+node('cannon','分针','mint')+arrow('16 / 36')+node('minuteWheel','二级减速','mint')+arrow('12 / 64')+node('hourWheel','时针','mint'))+
+  belt('04  显示支路 · 从三轮分出',node('third','分支起点','amber')+arrow('13 / 78')+node('cannonDrive','走时输入','mint')+arrow('摩擦')+node('cannon','分针','mint')+arrow('16 / 36')+node('minuteWheel','二级减速','mint')+arrow('12 / 64')+node('hourWheel','时针','mint'))+
+  belt('05  表冠换挡 · 先离开立轮',node('slidingPinion','内端 8 齿','rust')+arrow()+node('settingWheel','两层 10 齿','mint')+arrow('1 档 / 2 档')+'<div class="two-nodes">'+node('dateCorrector','拨动日期环','mint')+node('minuteWheel','拨动时分针','mint')+'</div>')+
   '<p class="footnote">秒针直接装在秒轮长轴上。时针与分针另有显示轮系。擒纵机构通过限制轮系放行来控制三针的速度。</p></div>'
 }
 Session.prototype.dialog=function(key){
@@ -8242,7 +8689,8 @@ Session.prototype.dialog=function(key){
  '<div class="button-row">'+button('modal','source',ico('book',16)+'资料与建模说明','glass-btn')+button('modal','map',ico('map',16)+'传动关系图','glass-btn')+'</div>'+
  '<div class="shortcut-grid">'+keyTable.map(([a,b])=>'<div><b>'+a+'</b><span>'+b+'</span></div>').join('')+'</div>'+
  '<h3>三种观察方法</h3><p>在零件目录中点眼睛来组合部件，点立方体只看该组。选择教学模式会标出关键零件。剖面工具可以沿三根坐标轴移动切面。</p>'+
- '<p>拖动底部时间轴调整当前分钟内的走时。播放速度同时作用于全部机构。拆解和课程的翻页可以单独控制。</p>'+
+ '<h3>表冠换挡</h3><p>从局部放大打开「表冠换挡」。0 档上弦，1 档快调日期，2 档停秒拨针。可用按钮，也可直接拖动此处的柄轴或「表盘」视角里的表冠：沿轴推拉换挡，垂直于轴线滑动来转动。在正面视角向上滑可上弦或快调日期，拨针时向下滑可拨快。按 0 档推回表冠，离开这组视角也会自动推回。</p>'+
+ '<p>非停秒状态下，拖动底部时间轴调整当前分钟内的走时。播放速度同时作用于全部机构。拆解和课程的翻页可以单独控制。</p>'+
  '<p>模拟佩戴时镜头跟随大部分手腕运动，近看时镜头固定在机芯上。拆解时保留虚拟支承，分开的齿轮按原来的配比运动。表带在背面自动打开，便于观察。实际维修前需要专业的卸力步骤。</p>'+
  '<p>在擒纵慢镜里点击三维零件会暂停。查看说明后点“返回擒纵慢镜”，可以在原来的位置接着观察。</p></div>';
  modal.className=key;
@@ -8280,8 +8728,10 @@ Session.prototype.jumpPhase=function(idx){
 Session.prototype.choosePart=function(k){
  const g=partGroups[k];
  const map={
-  crown:'manual',stem:'manual',slidingPinion:'mesh',windingPinion:'mesh',crownWheel:'manual',
-  rotor:'movement',bearing:'race',ratchet:'auto',cannon:'works',minuteWheel:'works',hourWheel:'works',mainspring:'spring',
+  crown:'keyless',stem:'keyless',slidingPinion:'mesh',windingPinion:'mesh',crownWheel:'manual',
+  setting:'keyless',yoke:'keyless',jumper:'keyless',keySeat:'keyless',stopLever:'brake',
+  click:'pawl',clickSpring:'pawl',clickPost:'pawl',correctorLever:'settingTrain',settingWheel:'settingTrain',dateCorrector:'quickDate',
+  rotor:'movement',bearing:'race',ratchet:'auto',cannonDrive:'works',cannon:'works',minuteWheel:'works',hourWheel:'works',mainspring:'spring',
   barrel:'spring',escape:'contact',lever:'contact',pallets:'contact',jewel:'fork',roller:'fork',balance:'hair',hair:'hair',
   dateRing:'atlas',calendar:'atlas',dateRelay:'atlas',datePlate:'atlas',intermediate:'train',third:'train',fourth:'train'
  };
@@ -8299,7 +8749,7 @@ Session.prototype.togglePlaying=function(){
  const active=this.m.play;if(!this.dialStudy.run?.snapshot)this.dialStudy.stop();
  this.m.play=!active;
  if(!this.m.play)this.running=false;
- if(this.m.play&&!this.m.available)this.notify(this.m.reserve<=0?'动力已耗尽，轻摇或手动上弦即可复振':'故障令机芯停走，请先解除故障');
+ if(this.m.play&&!this.m.available&&!this.m.hacked)this.notify(this.m.reserve<=0?'动力已耗尽，轻摇或手动上弦即可复振':'故障令机芯停走，请先解除故障');
  this.updateRun();this.live();this.dirty=true
 };
 Session.prototype.setSpeed=function(x){
@@ -8410,9 +8860,22 @@ Session.prototype.runAction=function(cmd,key,trigger){
    if(!m.linked)this.notify('当前自动陀与机芯分离');
    else if(this.showHome){cam.move('back',54,aimAt());this.focusMode=true;this.layout()}
    break;
-  case 'manual':
-   if(this.chapter==='trays'&&this.page>=3){this.notify('柄轴已退出，装回后才能手动上弦');break}
-   m.manual+=1;m.play=true;this.notify('表冠转动一圈，棘轮带动发条轴');break;
+  case 'notch':
+   if(m.notch===+key)break;
+   if(!m.selectCrown(+key)){this.notify('请等表冠转完再换挡');break}
+   $('hotControl').innerHTML=inlineControl(this);break;
+  case 'adjust':
+   if(!m.hacked||m.shifting||m.stemOut)break;
+   m.manual-=+key*60/Selector.seconds;m.play=true;break;
+  case 'quickSet':
+   if(!m.quickSet())this.notify(m.safeDate?'请等校日轮回到原位':'夜间换日保护：请先将时间调到白天');break;
+  case 'reverse':case 'manual':
+   if(m.stemOut){this.notify('柄轴已退出，装回后才能手动上弦');break}
+   if(m.position||m.shifting){this.notify('先将表冠推回 0 档再上弦');break}
+   m.play=true;
+   if(cmd==='reverse')m.manual=min(0,m.manual)-.5;
+   else m.manual=max(0,m.manual)+(key==='tooth'?1/keyless.pinion.n:1);
+   if(cmd==='manual'&&!key)this.notify('表冠转动一圈，棘轮带动发条轴');break;
   case 'reserve':m.setReserve(+key*CAPACITY/100);break;
   case 'empty':m.faultMode('low');m.speed=1;break;
   case 'stepBeat':
@@ -8478,7 +8941,7 @@ Session.prototype.connect=function(){
  };
  const start=()=>{
   this.dialStudy.stop();this.endPass();
-  if(this.scrubState===null){this.seekStart=floor(this.m.reading/60)*60;this.scrubState=this.m.play;this.m.play=false;this.running=false;this.updateRun()}
+  if(this.scrubState===null){this.seekStart=floor(this.m.runningTime/60)*60;this.scrubState=this.m.play;this.m.play=false;this.running=false;this.updateRun()}
  };
  clk.addEventListener('pointerdown',start);
  for(let k of ['change','pointercancel','lostpointercapture','blur'])clk.addEventListener(k,commit);
@@ -8550,7 +9013,7 @@ Session.prototype.nearby=function(id){
  if(id==='arbor')plan.ghost=words('barrel mainspring');
  if(id==='third')plan.ghost=words('barrel arbor mainspring intermediate fourth');
  if(id==='intermediate')plan.ghost=words('barrel arbor mainspring');
- if(id==='hourWheel'||id==='cannon'||id==='minuteWheel')plan.ghost=plan.keys.filter(k=>k!==id);
+ if(id==='hourWheel'||id==='cannonDrive'||id==='cannon'||id==='minuteWheel')plan.ghost=plan.keys.filter(k=>k!==id);
  if(['outA','outB'].includes(id))plan.ghost=words('autoA autoB rotor bearing');
  if(id==='balance'||id==='hair')plan.ghost=words('lever pallets escape');
  return plan
@@ -8563,7 +9026,7 @@ const refPins={
  balance:[4.811,1.15,.09],hair:[-.518,-1.866,.031],lever:[.771,.587,.059],
  pallets:[.431,-1.531,.097],roller:[-.46,.315,.07],escape:[-1.58,-.785,.048],
  third:[-1.006,2.77,.043],intermediate:[-.459,-2.92,.063],fourth:[2.855,-1.186,.01],
- autoA:[-1.25,-.356,.05],autoB:[1.199,.819,.076],cannon:[-.682,2.756,-.05],
+ autoA:[-1.25,-.356,.05],autoB:[1.199,.819,.076],cannonDrive:[-.682,2.756,-.05],
  minuteWheel:[.18,1.923,-.02],hourWheel:[-2.437,-1.048,-.05],arbor:[.416,.129,.65],
  dial:[6,-13,-.23],back:[-1,-14,.62],plate:[11,4,.1],ratchet:[-1.862,.621,.09],
  reduction:[.76,-1.787,.03],driver:[-1.725,-.229,.052],barrelLid:[-4.476,1.215,.061]
@@ -8577,14 +9040,14 @@ class Callouts{
   if(app.chapter==='trays'){
    names=plan.hot.filter(k=>annotations[k]).slice(0,3);
    if(!names.length)names=[plan.index===19?'plate':plan.hot[0]];
-   this.guides=plan.hot.filter(k=>['bearing','autoA','autoB','balance','lever','intermediate','third','fourth','escape','arbor','cannon','middle','dial','barrelLid','crown','back','palletBridge','barrelBridge','trainBridge'].includes(k)).slice(0,4)
+   this.guides=plan.hot.filter(k=>['bearing','autoA','autoB','balance','lever','intermediate','third','fourth','escape','arbor','cannonDrive','middle','dial','barrelLid','crown','back','palletBridge','barrelBridge','trainBridge'].includes(k)).slice(0,4)
   }else this.guides=plan.name==='explosion'?['rotor','dial','plate','back','third','arbor','balance']:[];
   if(app.a.custom)names=[...app.a.ids].filter(k=>annotations[k]).slice(0,5);
   if(app.a.selected)names=[app.a.selected,...(app.a.educational?app.a.related.slice(0,3):[])];
   else if(!app.guide&&!app.a.educational&&app.panel!=='scope'&&plan.name!=='explosion')names=[];
   names=names.filter(k=>app.a.ids.has(k));
   if(app.optics?.open)names=handheld()?[]:names.filter(k=>k!=='pallets');
-  if(handheld())names=names.slice(0,2);
+  if(handheld())names=names.slice(0,plan.name==='crownFace'?1:2);
   this.names=names;
   const host=$('labels');
   host.innerHTML=names.map(k=>button('inspect',k,k==='bearing'&&plan.name==='race'?'滚珠':k==='lever'&&plan.name==='staff'&&!app.a.selected?'保险针':annotations[k]||labelFor(k),app.a.selected===k||plan.hot?.includes(k)?'hot':'')).join('');
@@ -8594,9 +9057,14 @@ class Callouts{
  anchor(k){
   let p=this.app.s.parts[k];
   if(k==='stem'&&this.app.plan.name==='mesh')return v3(0,keyless.y+1.05,keyless.z);
-  if(k==='crownWheel')return v3(0,1.84,manualPair.z).add(p.body.position).add(p.spin.position);
+  const mode=this.app.plan.name;
+  if(k==='stem'&&mode==='keyless')return v3(0,10.62+p.spin.position.y,keyless.z);
+  if(k==='crownWheel')return (mode==='pawl'?v3(1.84,0,manualPair.z):v3(0,1.84,manualPair.z)).add(p.body.position).add(p.spin.position);
+  if(k==='clickPost'&&mode==='pawl')return v3(...Click.pivot,3.354);
+  if(k==='dateRing'&&mode==='quickDate')return v3(-1.268,9.381,.076);
+  if(k==='balance'&&mode==='brake')return v3(...polar(5.04,2.58,...shaft.balance),2.132);
+  if(p.hinged||keyless.axis.includes(k)||k==='settingWheel'||k==='correctorLever')return p.localAnchor();
   let a=p.ref.clone().sub(p.base);
-  if(p.hinged)a.applyQuaternion(p.spin.quaternion);
   const pivot=(x,y,z)=>v3(...rotate([x,y],Swiss.axis),z).applyQuaternion(p.spin.quaternion).add(p.body.position);
   if(k==='bearing'&&this.app.plan.name==='race'){
    const phase=this.app.m.angles.cage;
@@ -8930,7 +9398,7 @@ class ContactOptics {
    On the dial side a positive local angle appears clockwise. */
 const dialWitness=[
  // id, short caption, pitch-line witness radius, spoke, dial-facing Z, ink
- ['cannon','分针轮',3.033,.32-TAU/5,.690,'#ffce73'],
+ ['cannonDrive','分针大轮',3.033,.32-TAU/5,.690,'#ffce73'],
  ['minuteWheel','跨轮',2.185,.02+TAU/5,.478,'#8dcdec'],
  ['hourWheel','时轮',2.026,0,.293,'#8ddabb'],
  ['dateRelay','日历传动小轮',.792,3.48,.29,'#c5aceb'],
@@ -9137,11 +9605,11 @@ const normalWeights={beat:.73,gear:.095,roll:.62,wind:.68,spring:.54,date:.93};
 const earPlace={beat:shaft.lever,gear:shaft.third,roll:shaft.rotor,wind:shaft.crownWheel,spring:shaft.barrel,date:shaft.calendar};
 const acousticSets={
  beat:words('escape lever pallets jewel roller balance hair collet stud regulator palletBridge balanceBridge'),
- gear:words('third fourth intermediate minuteWheel cannon hourWheel trainBridge minuteHand secondHand hourHand'),
+ gear:words('third fourth intermediate minuteWheel cannonDrive cannon hourWheel trainBridge minuteHand secondHand hourHand settingWheel'),
  roll:words('rotor bearing autoA autoB outA outB autoUpper autoLower pivotScrew'),
- wind:words('crown stem slidingPinion windingPinion setting crownWheel ratchet click driver reduction'),
+ wind:words('crown stem slidingPinion windingPinion setting yoke jumper stopLever correctorLever crownWheel ratchet click clickSpring driver reduction'),
  spring:words('arbor barrel barrelLid mainspring barrelBridge'),
- date:words('calendar dateRing dateRelay datePlate')
+ date:words('calendar dateRing dateRelay datePlate dateCorrector')
 };
 const soundOfPart=id=>audibleGroups.find(k=>acousticSets[k].includes(id));
 // Gate the mechanical contacts, not the part-card associations. A bridge
@@ -9149,9 +9617,10 @@ const soundOfPart=id=>audibleGroups.find(k=>acousticSets[k].includes(id));
 // closed dial, and render-only occlusion do not hide an acoustic source.
 const contactParts={
  beat:words('escape pallets lever jewel roller'),gear:words('intermediate third fourth'),
- display:words('cannon minuteWheel hourWheel'),roll:words('rotor bearing'),
+ display:words('cannonDrive cannon minuteWheel hourWheel'),roll:words('rotor bearing'),
  reverse:words('autoA autoB outA outB'),manual:words('crown stem slidingPinion windingPinion crownWheel'),
- pawl:words('click ratchet'),spring:words('barrel mainspring'),date:words('calendar dateRing')
+ pawl:words('click clickSpring ratchet'),detent:words('setting jumper'),spring:words('barrel mainspring'),
+ adjust:words('slidingPinion settingWheel'),date:words('calendar dateRing'),quick:words('dateCorrector dateRing')
 };
 function visibleSources(a){
  const shown=a.ids,base=a.visibilityBase,has=k=>shown.has(k);
@@ -9171,16 +9640,19 @@ function visibleSources(a){
  const change=pair('reverse')&&rotorInView;
  const manual=pair('manual'),pawl=pair('pawl');
  const hand=(manual||pawl)&&intact('manual')&&intact('pawl');
- const autoWind=pawl&&rotorInView;
- return {pin,stone,gear,release,roll,change,manual,hand,autoWind,
-  spring:pair('spring'),date:pair('date'),beat:pin||stone,wind:manual||hand||autoWind}
+ const autoWind=pawl&&rotorInView,detent=pair('detent'),quick=pair('quick');
+ const adjust=has('settingWheel')&&intact('adjust');
+ return {pin,stone,gear:gear||adjust,adjust,release,roll,change,manual,hand,autoWind,detent,quick,daily:pair('date'),
+  spring:pair('spring'),date:pair('date')||quick,beat:pin||stone,wind:manual||hand||autoWind||detent}
 }
 function soundFocus(app){
  const name=app.a.mode,sel=app.a.ids.has(app.a.selected)?app.a.selected:app.a.only?.[0]||'';
  if(sel)return soundOfPart(sel)||'';
  if(app.dialStudy.run?.snapshot)return 'date';
  if(name==='auto'||name==='race')return 'roll wind';
- if(name==='manual'||name==='mesh')return 'wind';
+ if(['manual','mesh','pawl','keyless','brake'].includes(name))return 'wind';
+ if(name==='settingTrain')return 'gear';
+ if(name==='quickDate')return 'date';
  if(name==='spring')return 'spring wind';
  if(name==='train'||name==='works')return 'gear';
  if(['contact','fork','hair','staff','escapement'].includes(name))return 'beat';
@@ -9193,7 +9665,8 @@ function soundFocus(app){
 // or change of preview cannot create an avalanche of historical sounds.
 function beforeTurn(m){
  return {beat:m.beat,speed:m.speed,rate:2*m.frequency*m.speed,active:m.active,rot:m.rot,hand:m.hand,
-  teeth:toothNumber(m),slip:slipNumber(m),date:dayNumber(m),time:m.time,drift:m.drift,slot:m.linked}
+  teeth:toothNumber(m),slip:slipNumber(m),date:dayNumber(m),time:m.time,drift:m.drift,
+  position:m.position,corrector:m.corrector,timeShift:m.timeShift}
 }
 function overSteps(from,to,cb,limit=3){
  if(!(to>from+1e-10))return;
@@ -9269,9 +9742,9 @@ class WatchCues{
  // wheel. Each chosen pitch is crossed in the actual displayed interval.
  faster(m,old,time,dt,wheel){
   if(old.speed<=1||!old.active||m.time<=old.time)return;
-  const choices={fourth:108,third:90,intermediate:77,barrel:101,cannon:78,hourWheel:64,calendar:64};
+  const choices={fourth:108,third:90,intermediate:77,barrel:101,cannonDrive:78,cannon:16,hourWheel:64,calendar:64};
   let factor;
-  for(const part of [wheel,'fourth','third','cannon','intermediate','barrel']){
+  for(const part of [wheel,'fourth','third','cannonDrive','intermediate','barrel']){
    const q=choices[part]/abs(period[part]);
    if(q&&q*old.speed<=8){factor=q;break}
   }
@@ -9292,13 +9765,18 @@ class WatchCues{
    if(dt>.55)return;
    this.faster(m,old,time,dt,settings.wheel);
    overSteps(old.date+.11,dayNumber(m)+.11,(j,x)=>{
-    this.hit('date','snap'+wrap(j,2),time+dt*x,.96,.84)
+    this.hit('date','snap'+wrap(j,2),time+dt*x,.96,.84,m.corrector!==old.corrector?'quick':'daily')
    },1);
    if(m.drift>old.drift+1e-10)
     this.roll('gear','mesh',time,min(.19,dt+.028),.18,1.19)
   }
   if(old.speed>1.00001&&!drag)return;
   const dr=m.rot-old.rot,dh=m.hand-old.hand;
+  const sign=Math.sign(m.position-old.position);
+  if(sign)overSteps(old.position*sign,m.position*sign,(_,x)=>{
+   this.hit('wind','change',time+dt*x,.32,.88,'detent')
+  });
+  if(m.timeShift!==old.timeShift)this.roll('gear','mesh',time,dt+.018,.081,.94,'adjust');
   if(abs(dr)>.00001&&dt>0){
    const vel=min(36,abs(dr)/dt);
    const strength=sqrt(smooth(.12,16,vel));
@@ -9317,8 +9795,8 @@ class WatchCues{
   if(dh>.000001)this.roll('wind','mesh',time,dt+.018,.082,.85+.18*clamp(dh/max(.001,8*dt)));
   // The click rides the long teeth during hand winding. Automatic winding
   // instead lifts the crown wheel once per passing ratchet tooth.
-  const from=dh>0?old.hand*keyless.pinion.n/TAU:old.teeth;
-  const teeth=dh>0?m.hand*keyless.pinion.n/TAU:toothNumber(m);
+  const from=dh>0?old.hand*keyless.pinion.n/TAU+Click.dropLead:old.teeth;
+  const teeth=dh>0?m.hand*keyless.pinion.n/TAU+Click.dropLead:toothNumber(m);
   overSteps(from+1e-7,teeth+1e-7,(j,x)=>{
    const at=time+x*dt;
    if(at-this.lastWind<.029)return;
@@ -9585,11 +10063,10 @@ class MovementSound{
  }
  // Roll and mesh are short, seamlessly crossfaded recordings. A rolling
  // voice has a finite watchdog envelope. A stalled page cannot drone.
- texture(k,id,t,len,strength,rate){
-  const path=k==='wind'?'manual':k;
+ texture(k,id,t,len,strength,rate,path=k==='wind'?'manual':k){
   if(!this.permits(k,path))return;
   const ctx=this.ctx;let v=this.streams[k];t=max(t,ctx.currentTime+.001);
-  if(!v||v.end<t||v.stopped){
+  if(!v||v.end<t||v.stopped||v.path!==path){
    v=this.channel(k,id,t,0,rate,true,path);if(!v)return;
    this.streams[k]=v
   }
@@ -9638,12 +10115,12 @@ class MovementSound{
     // Only fixed, running beats use this horizon. Wrist and winding noises
     // are always driven by measured motion. Pause/seek cancels pending nodes.
     this.guard=max(dt,this.guard*.976);
-    const wheel=a.dialStudy.front?'cannon':a.a.selected||a.plan.hot?.[0]||'fourth';
+    const wheel=a.dialStudy.front?'cannonDrive':a.a.selected||a.plan.hot?.[0]||'fourth';
     // A bounded queue of individual impacts bridges slow renders. It
     // ends at the last powered beat or the exact end of the lesson.
     const look=old.speed>=.25?1.24:clamp(this.guard*1.72+.050,.126,.69);
-    this.engine.drive(m,old,now+.006,dt,{look,end:old.end,wheel});
-    if(old.active&&!m.available)this.silence()
+    if(old.active&&!m.available)this.silence();
+    this.engine.drive(m,old,now+.006,dt,{look:m.available?look:0,end:old.end,wheel});
    }
    this.last={play:m.play,speed:m.speed,hz:m.frequency,available:m.available,beat:m.beat,fault:m.fault,linked:m.linked,reserve:m.reserve}
   }
